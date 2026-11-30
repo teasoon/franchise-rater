@@ -49,3 +49,7 @@ export function getVerdict(franchise, signal) {
     signal,
   })
 }
+
+export function getHealth(signal) {
+  return request('/api/health', { signal })
+}

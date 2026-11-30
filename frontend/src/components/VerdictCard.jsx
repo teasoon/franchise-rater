@@ -1,6 +1,20 @@
 import { formatScore, scoreBand } from '../format.js'
 
-export default function VerdictCard({ verdict, status, error, onRetry }) {
+export default function VerdictCard({ verdict, status, error, onRetry, disabled = false }) {
+  if (disabled) {
+    return (
+      <section className="panel verdict verdict--disabled">
+        <p className="eyebrow">Claude’s verdict</p>
+        <h2 className="verdict__phrase">Verdicts disabled</h2>
+        <p className="muted">
+          This server has no Anthropic API key configured, so AI verdicts are turned
+          off. Stats, charts, and the runtime × rating plot still work. To enable
+          verdicts, set <code>ANTHROPIC_API_KEY</code> in <code>backend/.env</code> and
+          restart the API.
+        </p>
+      </section>
+    )
+  }
   if (status === 'loading') {
     return (
       <section className="panel verdict verdict--loading" aria-busy="true">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getFranchise, getVerdict } from '../api.js'
+import { getFranchise, getVerdict, getHealth } from '../api.js'
 import { formatNumber, initials, trendLabel } from '../format.js'
 import CompareBar from './CompareBar.jsx'
 import EntryTable from './EntryTable.jsx'
@@ -68,9 +68,20 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
   const [verdictStatus, setVerdictStatus] = useState('loading')
   const [verdictError, setVerdictError] = useState('')
   const [verdictAttempt, setVerdictAttempt] = useState(0)
+  const [verdictDisabled, setVerdictDisabled] = useState(false)
 
   const [compareData, setCompareData] = useState(null)
   const [compareError, setCompareError] = useState('')
+
+  const [anthropicConfigured, setAnthropicConfigured] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getHealth(controller.signal)
+      .then((data) => setAnthropicConfigured(Boolean(data?.anthropic_configured)))
+      .catch(() => setAnthropicConfigured(false))
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -94,10 +105,17 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
 
   useEffect(() => {
     if (!franchise) return undefined
+    if (anthropicConfigured === null) return undefined
+    if (!anthropicConfigured) {
+      setVerdictDisabled(true)
+      setVerdictStatus('ready')
+      return undefined
+    }
     const controller = new AbortController()
     setVerdict(null)
     setVerdictStatus('loading')
     setVerdictError('')
+    setVerdictDisabled(false)
 
     getVerdict(franchise, controller.signal)
       .then((data) => {
@@ -111,7 +129,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
       })
 
     return () => controller.abort()
-  }, [franchise, verdictAttempt])
+  }, [franchise, verdictAttempt, anthropicConfigured])
 
   useEffect(() => {
     if (!compare) {
@@ -223,6 +241,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
           verdict={verdict}
           status={verdictStatus}
           error={verdictError}
+          disabled={verdictDisabled}
           onRetry={() => setVerdictAttempt((n) => n + 1)}
         />
         <RuntimeScatter primary={franchise} compare={compareData} />
