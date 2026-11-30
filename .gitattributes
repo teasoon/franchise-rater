@@ -1,0 +1,10 @@
+* text=auto
+
+# Shell scripts and CI must keep LF, or bash on Linux/macOS fails on CRLF
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
