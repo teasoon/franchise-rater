@@ -38,3 +38,21 @@ export function searchTitles(query, signal) {
 export function getFranchise(mediaType, id, signal) {
   return request(`/api/franchise/${mediaType}/${id}`, { signal })
 }
+
+export function getAIAnalysis(mediaType, id, signal) {
+  return request(`/api/ai/analyze/${mediaType}/${id}`, { signal })
+}
+
+export function captureFranchise(mediaType, id, adminToken = '') {
+  return request(`/api/ai/capture/${mediaType}/${id}`, {
+    method: 'POST',
+    headers: adminToken ? { 'X-AI-Admin-Token': adminToken } : {},
+  })
+}
+
+export function trainAIModel(adminToken = '') {
+  return request('/api/ai/train', {
+    method: 'POST',
+    headers: adminToken ? { 'X-AI-Admin-Token': adminToken } : {},
+  })
+}

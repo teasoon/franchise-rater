@@ -13,6 +13,7 @@ import CompareBar from './CompareBar.jsx'
 import EntryTable from './EntryTable.jsx'
 import RuntimeScatter from './RuntimeScatter.jsx'
 import TrendLine from './TrendLine.jsx'
+import AIInsights from './AIInsights.jsx'
 
 function AnimatedValue({ value, digits = 2, suffix = '' }) {
   const animated = useCountUp(value)
@@ -254,6 +255,8 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
       <RuntimeScatter primary={franchise} compare={compareData} />
 
       <TrendLine entries={franchise.entries} />
+
+      <AIInsights franchise={franchise} />
 
       <CompareBar compare={compare} onSelect={onCompare} onClear={onClearCompare} />
       {compareIsSelf && (

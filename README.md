@@ -8,7 +8,7 @@ Runs as a web app or as a self-contained Windows executable.
 
 ## Stack
 
-- **Backend:** Python 3.13, FastAPI, httpx, pydantic
+- **Backend:** Python 3.13, FastAPI, httpx, pydantic, NumPy, scikit-learn
 - **Frontend:** React 19, Vite 7, Recharts
 - **Data:** TMDB only. No Letterboxd API and no scraping; Letterboxd pages are
   linked out to.
@@ -71,6 +71,8 @@ cd backend
 |---|---|---|
 | `TMDB_TOKEN` | — | TMDB v4 read access token |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins allowed to call the API |
+| `FRANCHISE_RATER_DATA_DIR` | `backend/data` in source mode; Local AppData in Windows build | Optional directory for the local AI database and model |
+| `AI_ADMIN_TOKEN` | — | Optional secret protecting AI dataset capture and model training endpoints; set before public deployment |
 
 ## API
 
@@ -79,6 +81,11 @@ cd backend
 | `GET` | `/api/health` | Liveness + TMDB configuration flag |
 | `GET` | `/api/search?q=...&page=1` | Multi-search (movies, TV, people filtered out) |
 | `GET` | `/api/franchise/{movie\|tv}/{tmdb_id}` | Franchise entries + computed stats |
+| `GET` | `/api/ai/analyze/{movie\|tv}/{tmdb_id}` | Descriptive analytics, rating forecast, outlier detection, franchise cluster |
+| `POST` | `/api/ai/capture/{movie\|tv}/{tmdb_id}` | Save a franchise snapshot to the local model-training dataset |
+| `POST` | `/api/ai/train` | Compare and train regression models on captured franchise snapshots |
+| `GET` | `/api/ai/status` | Model state, dataset size, validation metrics, and feature importance |
+| `GET` | `/api/ai/clusters` | K-Means grouping of locally captured franchises |
 
 ## How the numbers are computed
 
@@ -90,6 +97,22 @@ cd backend
 - **Trend:** least-squares slope of rating over release order; classified as
   improving (≥ 0.05), declining (≤ -0.05), or flat.
 - **Best/worst:** entries by rating (vote_count used as tie-break).
+
+
+## Predictive and analytical engine
+
+The AI panel adds a transparent, local machine-learning workflow:
+
+- **Predictive regression:** rolling-origin examples predict the next entry's TMDB rating using only preceding rated entries. Ridge regression, Random Forest, and Gradient Boosting are compared; the model with the lowest validation MAE is retained.
+- **Validation and explainability:** franchise-grouped holdout validation keeps a franchise's training examples together rather than putting sibling entries in both train and test partitions. MAE, RMSE, R², and permutation-based feature importance are reported. Small datasets fall back to a clearly labelled local linear-trend baseline.
+- **Descriptive analytics:** average rating, rating volatility, and rating trend.
+- **Anomaly detection:** Isolation Forest flags ratings that differ statistically from the franchise's other entries. These are review candidates, not errors.
+- **Unsupervised clustering:** K-Means groups captured franchises by average rating, volatility, trend, and rated-entry count; clusters are given human-readable labels.
+- **Persistence:** captured TMDB snapshots are stored in `backend/data/analytics.sqlite3`; the fitted scikit-learn pipeline is stored locally in `backend/data/rating_model.joblib` and reloaded on startup.
+
+To build a useful training corpus, open several franchises in the app and select **Add franchise to training data** on each one. Then select **Train / refresh model**. The engine requires at least three distinct franchises and eight rolling-origin examples so validation can hold out entire franchises. The database and model remain local to the backend installation. If the API is publicly reachable, configure a strong `AI_ADMIN_TOKEN`; the AI panel provides a password field for it. Without a token configured, the capture and training endpoints remain open for local development.
+
+**Interpretation and data limitations:** TMDB exposes current aggregate ratings, not historical rating snapshots. The rolling-origin design prevents later entries in a franchise from being used as features for earlier targets, but it cannot reconstruct what earlier TMDB vote averages were at each historical release date. Treat retrospective metrics and forecasts as exploratory. A forecast is not a guarantee of audience reception.
 
 ## Building a Windows executable
 
@@ -153,7 +176,8 @@ The motion probe reports zero errors on the landing and results pages.
 - Some unreleased entries have no rating; they are excluded from averages but
   counted in runtime.
 - No authentication; all data is anonymous.
-- Data and stats only: no model-generated opinions.
+- TMDB ratings are current aggregates; the model cannot reconstruct historical vote-average snapshots.
+- Predictions are exploratory and depend on the size and diversity of the locally captured franchise dataset.
 
 ## CI
 

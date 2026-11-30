@@ -4,13 +4,22 @@
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_all
+
 ROOT = Path(SPECPATH).resolve()
 BACKEND = ROOT / "backend"
 FRONTEND_DIST = ROOT / "frontend" / "dist"
 
 block_cipher = None
 
-datas = []
+# scikit-learn relies on compiled NumPy/SciPy components and dynamically
+# imported estimator modules; collect their package data and hidden imports.
+sklearn_datas, sklearn_binaries, sklearn_hiddenimports = collect_all("sklearn")
+scipy_datas, scipy_binaries, scipy_hiddenimports = collect_all("scipy")
+numpy_datas, numpy_binaries, numpy_hiddenimports = collect_all("numpy")
+
+datas = sklearn_datas + scipy_datas + numpy_datas
+binaries = sklearn_binaries + scipy_binaries + numpy_binaries
 if FRONTEND_DIST.is_dir():
     datas.append((str(FRONTEND_DIST), "frontend_dist"))
 # Bundle the backend application package so `import app` works at runtime.
@@ -19,7 +28,7 @@ datas.append((str(BACKEND / "app"), "app"))
 a = Analysis(
     [str(BACKEND / "launcher.py")],
     pathex=[str(BACKEND), str(ROOT)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=[
         "uvicorn.logging",
@@ -37,11 +46,11 @@ a = Analysis(
         "pydantic",
         "httpx",
         "dotenv",
-    ],
+    ] + sklearn_hiddenimports + scipy_hiddenimports + numpy_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["tkinter", "matplotlib", "numpy", "pandas"],
+    excludes=["tkinter", "matplotlib", "pandas"],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,

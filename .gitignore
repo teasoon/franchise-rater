@@ -43,3 +43,7 @@ Thumbs.db
 /Folio/
 /GachaTracker/
 /Untitled-1.txt
+# Local analytics database and trained models
+backend/data/*.sqlite3
+backend/data/*.joblib
+backend/data/*.joblib.tmp

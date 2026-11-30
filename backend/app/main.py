@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 import uuid
 from contextlib import asynccontextmanager
@@ -77,8 +78,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Franchise Rater API",
-        version="1.0.0",
-        description="TMDB data and stats for movie franchises and TV shows.",
+        version="1.1.0",
+        description="TMDB franchise statistics with predictive and analytical machine learning.",
         lifespan=lifespan,
     )
     app.state.settings = settings
@@ -88,7 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=list(settings.allowed_origins),
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "X-AI-Admin-Token"],
         max_age=600,
     )
 
@@ -108,10 +109,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return response
 
-    from .routers import franchise_router, search_router
+    from .ai.engine import AnalyticsStore
+    from .routers import ai_router, franchise_router, search_router
 
+    configured_data_dir = os.getenv("FRANCHISE_RATER_DATA_DIR", "").strip()
+    if configured_data_dir:
+        analytics_dir = Path(configured_data_dir).expanduser()
+    elif getattr(sys, "frozen", False):
+        analytics_dir = Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "FranchiseRater" / "data"
+    else:
+        analytics_dir = Path(__file__).resolve().parents[1] / "data"
+    app.state.analytics = AnalyticsStore(analytics_dir / "analytics.sqlite3")
     app.include_router(search_router)
     app.include_router(franchise_router)
+    app.include_router(ai_router)
 
     @app.exception_handler(TMDBError)
     async def _tmdb_error(_: Request, exc: TMDBError) -> JSONResponse:
