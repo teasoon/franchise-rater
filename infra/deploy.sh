@@ -23,6 +23,16 @@ set -euo pipefail
 RG="${RG:-franchise-rater-rg}"
 LOCATION="${LOCATION:-eastus2}"
 PREFIX="${PREFIX:-fr}"
+
+command -v az >/dev/null || { echo "Azure CLI (az) is required."; exit 1; }
+az account show >/dev/null || { echo "Run 'az login' first."; exit 1; }
+: "${TMDB_TOKEN:?Set TMDB_TOKEN in your shell (never commit it)}"
+: "${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in your shell (never commit it)}"
+
+# Non-interactive: auto-install any CLI extension a command needs.
+az config set extension.use_dynamic_install=yes_without_prompt --only-show-errors -o none
+az extension add --name staticwebapp --only-show-errors -o none 2>/dev/null || true
+
 SUBSCRIPTION_SUFFIX="$(az account show --query id -o tsv | tr -d '-' | cut -c1-6)"
 SUFFIX="${SUFFIX:-$SUBSCRIPTION_SUFFIX}"
 
@@ -37,11 +47,6 @@ COSMOS_DB="${COSMOS_DB:-franchise_rater}"
 COSMOS_CONTAINER="${COSMOS_CONTAINER:-verdicts}"
 
 log() { printf '\n\033[1;33m==> %s\033[0m\n' "$*"; }
-
-command -v az >/dev/null || { echo "Azure CLI (az) is required."; exit 1; }
-az account show >/dev/null || { echo "Run 'az login' first."; exit 1; }
-: "${TMDB_TOKEN:?Set TMDB_TOKEN in your shell (never commit it)}"
-: "${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY in your shell (never commit it)}"
 
 # --------------------------------------------------------------- resource group
 log "Resource group: $RG ($LOCATION)"
@@ -95,10 +100,24 @@ if [[ -n "${SIGNED_IN_USER_ID}" ]]; then
 fi
 
 log "Writing secrets (values are not echoed)"
-az keyvault secret set --vault-name "$KV_NAME" --name "tmdb-token" \
-  --value "$TMDB_TOKEN" --only-show-errors -o none
-az keyvault secret set --vault-name "$KV_NAME" --name "anthropic-api-key" \
-  --value "$ANTHROPIC_API_KEY" --only-show-errors -o none
+# RBAC can take a minute to propagate to the vault data plane, so retry.
+set_secret() {
+  local name="$1" value="$2"
+  for attempt in 1 2 3 4 5 6; do
+    if az keyvault secret set --vault-name "$KV_NAME" --name "$name" \
+      --value "$value" --only-show-errors -o none 2>/dev/null; then
+      echo "  $name written"
+      return 0
+    fi
+    echo "  $name: waiting for Key Vault RBAC (attempt $attempt/6)…"
+    sleep 10
+  done
+  echo "  ERROR: could not write $name. Grant yourself 'Key Vault Secrets Officer' on $KV_NAME and re-run." >&2
+  return 1
+}
+
+set_secret "tmdb-token" "$TMDB_TOKEN"
+set_secret "anthropic-api-key" "$ANTHROPIC_API_KEY"
 
 # The web app reads secrets through Key Vault references, so its identity needs
 # the data-plane role on the vault.
@@ -172,6 +191,7 @@ az webapp config appsettings set \
 az webapp config set \
   --name "$APP_NAME" --resource-group "$RG" \
   --startup-file "uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2" \
+  --always-on true \
   --only-show-errors -o none
 
 az webapp restart --name "$APP_NAME" --resource-group "$RG" --only-show-errors -o none

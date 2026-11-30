@@ -158,3 +158,30 @@ async def test_empty_entries_are_rejected(app, api, settings):
     body["entries"] = []
     response = await api.post("/api/verdict", json=body)
     assert response.status_code == 422
+
+
+async def test_upstream_rejection_logs_reason_but_hides_it(app, api, settings, caplog):
+    import anthropic
+    import httpx
+
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    error = anthropic.BadRequestError(
+        "Your credit balance is too low to access the Anthropic API.",
+        response=httpx.Response(400, request=request),
+        body=None,
+    )
+
+    class Rejecting:
+        async def create(self, **kwargs):
+            raise error
+
+    service = VerdictService(settings, MemoryCache())
+    service._client = type("Client", (), {"messages": Rejecting()})()  # type: ignore[assignment]
+    wire(app, service=service)
+
+    with caplog.at_level("ERROR", logger="app.verdict"):
+        response = await api.post("/api/verdict", json=verdict_request_body())
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "The rating engine could not process this title"
+    assert "credit balance is too low" in caplog.text

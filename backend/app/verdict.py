@@ -134,8 +134,20 @@ class VerdictService:
         except anthropic.NotFoundError as exc:
             logger.error("Anthropic model %r is unavailable", self._settings.anthropic_model)
             raise VerdictError("The configured rating model is unavailable", 503) from exc
+        except anthropic.BadRequestError as exc:
+            # Actionable for the operator (billing, bad params) but never shown
+            # to end users.
+            logger.error(
+                "Anthropic rejected the request: %s",
+                getattr(exc, "message", None) or type(exc).__name__,
+            )
+            raise VerdictError("The rating engine could not process this title", 502) from exc
         except anthropic.APIError as exc:
-            logger.error("Anthropic API error: %s", type(exc).__name__)
+            logger.error(
+                "Anthropic API error: %s: %s",
+                type(exc).__name__,
+                getattr(exc, "message", None) or exc,
+            )
             raise VerdictError("The rating engine failed, try again", 502) from exc
 
         if getattr(message, "stop_reason", None) == "refusal":
@@ -173,6 +185,18 @@ def _build_prompt(request: VerdictRequest, stats: Any) -> str:
             "runtime_minutes is the total runtime for that entry; for TV seasons it "
             "covers all episodes in the season.",
             "Ratings are TMDB averages out of 10.",
+            "Copy titles for best_entries and skip exactly as they appear in entries; "
+            "do not paraphrase, translate, or append years.",
+            "Entries with a null rating are not yet released: exclude them from "
+            "quality averages and trend, but mention them in reasoning.",
+            "Discount entries with fewer than 1000 votes when judging quality.",
+            "Consistency matters: a single weak entry in an otherwise strong "
+            "franchise should be flagged in skip, not dominate the score.",
+            "Confidence should be 'low' when fewer than 3 entries have ratings or "
+            "any entry has under 1000 votes; 'medium' otherwise; 'high' only when "
+            "data is rich and consistent.",
+            "reasoning must be 2-3 sentences and at most 700 characters; verdict at "
+            "most 60 characters; score uses only 0.5 increments between 1 and 5.",
         ],
     }
     return (
