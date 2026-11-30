@@ -205,3 +205,35 @@ async def test_non_positive_id_is_rejected(app, api):
     wire(app, tmdb=make_tmdb(tv_handler))
     response = await api.get("/api/franchise/tv/0")
     assert response.status_code == 422
+
+
+def test_malformed_optional_movie_numbers_do_not_break_entry_conversion():
+    from app.routers.franchise import _movie_entry
+
+    entry = _movie_entry({
+        "id": 123,
+        "title": "Odd Metadata",
+        "runtime": "not-a-number",
+        "vote_count": "unknown",
+        "vote_average": "not-a-rating",
+    })
+
+    assert entry.id == 123
+    assert entry.runtime is None
+    assert entry.vote_count == 0
+    assert entry.rating is None
+
+
+def test_malformed_optional_episode_numbers_do_not_break_season_conversion():
+    from app.routers.franchise import _season_entry
+
+    entry = _season_entry(
+        999,
+        "https://letterboxd.com/tv/example/",
+        {"season_number": 1, "name": "Season 1", "episode_count": 2},
+        {"episodes": [{"runtime": "bad", "vote_count": "bad"}]},
+        None,
+    )
+
+    assert entry.runtime is None
+    assert entry.vote_count == 0

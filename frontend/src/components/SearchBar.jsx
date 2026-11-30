@@ -106,12 +106,13 @@ export default function SearchBar({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          onFocus={() => results.length > 0 && setOpen(true)}
+          onFocus={() => (results.length > 0 || status === 'error') && setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           aria-label="Search movies, shows, and franchises"
           role="combobox"
           aria-expanded={showPanel}
+          aria-describedby={`${listId}-status`}
           aria-controls={listId}
           aria-activedescendant={activeOption}
           aria-autocomplete="list"
@@ -142,7 +143,7 @@ export default function SearchBar({
         )}
       </div>
 
-      <span className="sr-only" role="status">
+      <span className="sr-only" id={`${listId}-status`} role="status">
         {status === 'loading'
           ? 'Searching TMDB'
           : status === 'done'

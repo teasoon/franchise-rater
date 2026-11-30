@@ -105,16 +105,24 @@ async def _load_movie_entries(tmdb: TMDBClient, parts: list[dict]) -> list[Entry
     return entries
 
 
+def _safe_int(value: object, default: int = 0) -> int:
+    """Parse optional upstream numeric fields without failing a whole franchise."""
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def _movie_entry(data: dict) -> Entry:
-    runtime = data.get("runtime")
+    runtime = _safe_int(data.get("runtime"), 0)
     title = str(data.get("title") or data.get("name") or "Untitled")
     return Entry(
-        id=int(data["id"]),
+        id=_safe_int(data.get("id")),
         title=title,
         year=year_from(data.get("release_date")),
         rating=rating_or_none(data.get("vote_average")),
-        vote_count=int(data.get("vote_count") or 0),
-        runtime=int(runtime) if runtime and int(runtime) > 0 else None,
+        vote_count=max(0, _safe_int(data.get("vote_count"))),
+        runtime=runtime if runtime > 0 else None,
         poster_url=poster_url(data.get("poster_path")),
         letterboxd_url=letterboxd_url("movie", title),
     )
@@ -179,9 +187,9 @@ def _season_entry(
     source = detail or {}
     episodes = source.get("episodes") or []
     runtimes = [
-        int(ep["runtime"])
+        _safe_int(ep.get("runtime"))
         for ep in episodes
-        if isinstance(ep, dict) and ep.get("runtime") and int(ep["runtime"]) > 0
+        if isinstance(ep, dict) and _safe_int(ep.get("runtime")) > 0
     ]
     if runtimes:
         runtime: int | None = sum(runtimes)
@@ -192,7 +200,7 @@ def _season_entry(
     episode_count = len(episodes) or int(season.get("episode_count") or 0) or None
     raw_id = source.get("id") or season.get("id") or (tv_id * 100 + number)
     episode_votes = sum(
-        int(ep.get("vote_count") or 0) for ep in episodes if isinstance(ep, dict)
+        max(0, _safe_int(ep.get("vote_count"))) for ep in episodes if isinstance(ep, dict)
     )
 
     return Entry(
@@ -200,9 +208,9 @@ def _season_entry(
         title=str(season.get("name") or f"Season {number}"),
         year=year_from(source.get("air_date") or season.get("air_date")),
         rating=rating_or_none(source.get("vote_average") or season.get("vote_average")),
-        vote_count=int(
+        vote_count=max(0, _safe_int(
             source.get("vote_count") or season.get("vote_count") or episode_votes or 0
-        ),
+        )),
         runtime=runtime,
         episode_count=episode_count,
         poster_url=poster_url(source.get("poster_path") or season.get("poster_path")),

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import ResultsView from './components/ResultsView.jsx'
 import SearchBar from './components/SearchBar.jsx'
 
@@ -29,7 +29,7 @@ function readSelectionFromUrl() {
   }
 }
 
-function syncUrl(selection) {
+function syncUrl(selection, { replace = false } = {}) {
   const url = new URL(window.location.href)
   if (!selection) {
     url.search = ''
@@ -40,8 +40,10 @@ function syncUrl(selection) {
     if (selection.year) url.searchParams.set('year', String(selection.year))
     else url.searchParams.delete('year')
   }
-  window.history.replaceState({}, '', url)
+  const method = replace ? 'replaceState' : 'pushState'
+  window.history[method]({ franchiseRater: true }, '', url)
 }
+
 
 function ReelMark() {
   return (
@@ -59,6 +61,15 @@ function ReelMark() {
 export default function App() {
   const [selection, setSelection] = useState(readSelectionFromUrl)
   const [compare, setCompare] = useState(null)
+
+  useEffect(() => {
+    function restoreFromHistory() {
+      setSelection(readSelectionFromUrl())
+      setCompare(null)
+    }
+    window.addEventListener('popstate', restoreFromHistory)
+    return () => window.removeEventListener('popstate', restoreFromHistory)
+  }, [])
 
   function openTitle(item) {
     setSelection(item)

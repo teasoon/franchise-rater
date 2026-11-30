@@ -65,3 +65,18 @@ describe('EntryTable', () => {
     expect(screen.getByText('weakest')).toBeInTheDocument()
   })
 })
+
+it('filters entries by title and shows an empty state when nothing matches', async () => {
+  render(<EntryTable entries={ENTRIES} stats={STATS} />)
+  const user = userEvent.setup()
+  const filter = screen.getByRole('searchbox', { name: /filter entries/i })
+  await user.type(filter, 'prophecy')
+
+  const rows = screen.getAllByRole('row')
+  expect(rows).toHaveLength(2)
+  expect(within(rows[1]).getByText('Dune: Prophecy')).toBeInTheDocument()
+
+  await user.clear(filter)
+  await user.type(filter, 'no such title')
+  expect(screen.getByText(/No entries match/i)).toBeInTheDocument()
+})

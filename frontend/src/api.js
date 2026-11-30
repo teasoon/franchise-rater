@@ -24,7 +24,11 @@ async function request(path, { signal, ...options } = {}) {
     throw new Error(detail)
   }
 
-  return response.json()
+  try {
+    return await response.json()
+  } catch {
+    throw new Error('The API returned an unreadable response. Please try again.')
+  }
 }
 
 export function searchTitles(query, signal) {

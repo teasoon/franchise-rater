@@ -2,8 +2,9 @@
 
 TMDB data, stats, and charts for movie franchises and TV shows. Search a title,
 see the weighted rating, total runtime, trend, and a runtime × rating scatter
-plot, then compare two franchises side by side. Runs as a web app or as a
-self-contained Windows executable.
+plot, then compare two franchises side by side. Filter and sort the entry ledger, export
+the visible rows to CSV, and use browser back/forward to revisit recent searches.
+Runs as a web app or as a self-contained Windows executable.
 
 ## Stack
 
@@ -122,7 +123,8 @@ The `release` workflow builds the executable on `windows-latest` and attaches
 
 - CORS allowlist (no wildcard origins).
 - Validation caps: 40 entries max, 200-char titles, bounded runtimes.
-- Search and franchise endpoints are read-only and cached.
+- Search and franchise endpoints are read-only; TMDB GET responses use a bounded TTL cache.
+- CSV exports quote fields and neutralize spreadsheet formula prefixes in external titles.
 - TMDB responses cached in-process with a 24-hour TTL and bounded concurrency.
 - TMDB 429/5xx responses retried with `Retry-After` handling.
 - Generic error messages; no upstream payloads leaked to clients.
@@ -157,3 +159,5 @@ The motion probe reports zero errors on the landing and results pages.
 
 - `test` workflow runs backend pytest and frontend build + tests on every push/PR.
 - `release` workflow builds the Windows executable on `v*` tags.
+
+See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the changes in this maintenance pass and validation notes.
