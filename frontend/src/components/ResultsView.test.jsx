@@ -44,21 +44,8 @@ describe('ResultsView', () => {
         onBack={() => {}}
       />,
     )
-    await waitFor(() => screen.getByText('Dune Collection · 1 films'))
-    expect(screen.getByText('7.8/10')).toBeInTheDocument()
-  })
-
-  it('renders without crashing for a valid selection', async () => {
-    getFranchise.mockResolvedValue(FRANCHISE)
-    const { container } = render(
-      <ResultsView
-        selection={{ id: 438631, media_type: 'movie', title: 'Dune', year: 2021 }}
-        compare={null}
-        onCompare={() => {}}
-        onClearCompare={() => {}}
-        onBack={() => {}}
-      />,
-    )
-    expect(container).toBeTruthy()
+    await waitFor(() => screen.getByText(/Dune Collection · 1 film/))
+    expect(await screen.findByText('7.8/10', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /weighted rating 7.8/i })).toBeInTheDocument()
   })
 })

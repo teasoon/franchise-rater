@@ -4,7 +4,7 @@
 React + Vite frontend and FastAPI backend that pulls TMDB data, computes franchise
 stats, and plots runtime vs. rating. Optional self-contained Windows executable.
 
-No Claude/AI verdicts and no Azure hosting. (Both were dropped.)
+TMDB data and statistics only.
 
 ## Folder layout
 
@@ -65,4 +65,6 @@ franchise-rater/
 - [x] Frontend tests (Vitest)
 - [x] Windows executable build
 - [x] README + PLAN
+- [x] Vibrant UI: aurora background, spotlight hero, score ring, count-up stats,
+      vibe chip, animated charts, sortable table
 - [ ] (Optional) Observability, auth, saved franchises

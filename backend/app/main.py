@@ -45,7 +45,10 @@ def _frontend_dist() -> Path | None:
         meipass = Path(getattr(sys, "_MEIPASS", ""))
         candidates += [meipass / "frontend_dist", meipass / "static"]
     here = Path(__file__).resolve().parent
+    repo_root = here.parent.parent
     candidates += [
+        repo_root / "frontend" / "dist",
+        repo_root / "static",
         here.parent / "frontend" / "dist",
         here.parent / "static",
         Path.cwd() / "frontend" / "dist",
@@ -99,8 +102,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' https://image.tmdb.org data:; "
-            "style-src 'self' 'unsafe-inline'; script-src 'self'; "
-            "connect-src 'self' https://api.themoviedb.org"
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' https://fonts.gstatic.com data:; "
+            "script-src 'self'; connect-src 'self' https://api.themoviedb.org"
         )
         return response
 

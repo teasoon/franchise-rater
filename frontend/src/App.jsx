@@ -1,6 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ResultsView from './components/ResultsView.jsx'
 import SearchBar from './components/SearchBar.jsx'
+
+const EYEBROWS = [
+  'Before you commit the weekend',
+  'Six films. One weekend. Worth it?',
+  'Because the sequel is always a gamble',
+]
+
+const POPULAR_PICKS = [
+  { id: 438631, media_type: 'movie', title: 'Dune', year: 2021, emoji: '🏜️' },
+  { id: 238, media_type: 'movie', title: 'The Godfather', year: 1972, emoji: '🍝' },
+  {
+    id: 120,
+    media_type: 'movie',
+    title: 'The Lord of the Rings: The Fellowship of the Ring',
+    year: 2001,
+    emoji: '💍',
+  },
+  { id: 1396, media_type: 'tv', title: 'Breaking Bad', year: 2008, emoji: '🧪' },
+  { id: 671, media_type: 'movie', title: "Harry Potter and the Sorcerer's Stone", year: 2001, emoji: '🪄' },
+]
 
 function readSelectionFromUrl() {
   if (typeof window === 'undefined') return null
@@ -33,6 +53,21 @@ function syncUrl(selection) {
 export default function App() {
   const [selection, setSelection] = useState(readSelectionFromUrl)
   const [compare, setCompare] = useState(null)
+  const [eyebrowIndex, setEyebrowIndex] = useState(0)
+  const heroRef = useRef(null)
+
+  useEffect(() => {
+    if (selection) return undefined
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return undefined
+    const timer = window.setInterval(
+      () => setEyebrowIndex((index) => (index + 1) % EYEBROWS.length),
+      4200,
+    )
+    return () => window.clearInterval(timer)
+  }, [selection])
 
   function openTitle(item) {
     setSelection(item)
@@ -46,6 +81,14 @@ export default function App() {
     setCompare(null)
     syncUrl(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function trackSpotlight(event) {
+    const node = heroRef.current
+    if (!node) return
+    const rect = node.getBoundingClientRect()
+    node.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+    node.style.setProperty('--my', `${event.clientY - rect.top}px`)
   }
 
   return (
@@ -63,10 +106,16 @@ export default function App() {
       </header>
 
       <main>
-        <section className={selection ? 'hero hero--compact' : 'hero'}>
+        <section
+          ref={heroRef}
+          className={selection ? 'hero hero--compact' : 'hero'}
+          onPointerMove={trackSpotlight}
+        >
           {!selection && (
             <div className="hero__intro">
-              <p className="eyebrow">Before you commit the weekend</p>
+              <p className="eyebrow eyebrow--rotator" key={eyebrowIndex}>
+                {EYEBROWS[eyebrowIndex]}
+              </p>
               <h1>
                 Is the whole franchise <em>worth it?</em>
               </h1>
@@ -74,6 +123,20 @@ export default function App() {
                 Search a film, show, or franchise. We pull ratings, runtimes, and release
                 years from TMDB, and compute the stats that matter.
               </p>
+              <div className="hero__picks" aria-label="Popular picks">
+                <span className="hero__picks-label">Try one</span>
+                {POPULAR_PICKS.map((pick) => (
+                  <button
+                    type="button"
+                    key={`${pick.media_type}-${pick.id}`}
+                    className="pick"
+                    onClick={() => openTitle(pick)}
+                  >
+                    <span aria-hidden="true">{pick.emoji}</span>
+                    {pick.title}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <SearchBar onSelect={openTitle} autoFocus={!selection} />
@@ -92,11 +155,17 @@ export default function App() {
           <section className="how" aria-label="How it works">
             <div className="how__card">
               <span className="how__number">01</span>
+              <span className="how__emoji" aria-hidden="true">
+                🔎
+              </span>
               <h2>Search anything</h2>
               <p>Films, TV shows, and whole TMDB collections. No account needed.</p>
             </div>
             <div className="how__card">
               <span className="how__number">02</span>
+              <span className="how__emoji" aria-hidden="true">
+                📊
+              </span>
               <h2>Real numbers</h2>
               <p>
                 Weighted ratings, total hours, and the runtime-versus-quality scatter —
@@ -105,7 +174,10 @@ export default function App() {
             </div>
             <div className="how__card">
               <span className="how__number">03</span>
-              <h2>Compare & explore</h2>
+              <span className="how__emoji" aria-hidden="true">
+                ⚔️
+              </span>
+              <h2>Compare &amp; explore</h2>
               <p>
                 Browse entries, compare two franchises, and see which ones earn their runtime.
               </p>

@@ -103,8 +103,8 @@ need to double-click `FranchiseRater.exe`; it starts a local server on
 # Output: dist\FranchiseRater\FranchiseRater.exe
 ```
 
-Before distributing, put a `TMDB_TOKEN` (and optionally `ANTHROPIC_API_KEY`) in a
-`.env` file next to `FranchiseRater.exe`, or set them as environment variables.
+Before distributing, put a `TMDB_TOKEN` in a
+`.env` file next to `FranchiseRater.exe`, or set it as an environment variable.
 Without `TMDB_TOKEN` the app still runs but search returns "TMDB is not
 configured".
 
@@ -121,12 +121,22 @@ The `release` workflow builds the executable on `windows-latest` and attaches
 ## Cost and safety controls
 
 - CORS allowlist (no wildcard origins).
-- Validation caps: 50 entries max, 200-char titles, bounded runtimes.
-- In-process per-IP rate limiting on the (removed) verdict endpoint is gone;
-  search and franchise endpoints are read-only and cached.
+- Validation caps: 40 entries max, 200-char titles, bounded runtimes.
+- Search and franchise endpoints are read-only and cached.
 - TMDB responses cached in-process with a 24-hour TTL and bounded concurrency.
 - TMDB 429/5xx responses retried with `Retry-After` handling.
 - Generic error messages; no upstream payloads leaked to clients.
+- CSP allows the bundled Google Fonts stylesheet and font files; everything else
+  stays same-origin.
+
+## UI details
+
+- Animated aurora background and a pointer-following hero spotlight.
+- Popular-pick shortcuts on the landing page.
+- Count-up stat cards, a rating score ring, and a rule-based "vibe" chip.
+- Sortable entry table (click any column; missing values sink to the bottom).
+- Animated runtime × rating scatter and rating-over-time area chart.
+- Full `prefers-reduced-motion` fallbacks.
 
 ## Known limitations
 
@@ -135,7 +145,7 @@ The `release` workflow builds the executable on `windows-latest` and attaches
 - Some unreleased entries have no rating; they are excluded from averages but
   counted in runtime.
 - No authentication; all data is anonymous.
-- No Claude/AI verdicts: the app is TMDB-data and stats only.
+- Data and stats only: no model-generated opinions.
 
 ## CI
 

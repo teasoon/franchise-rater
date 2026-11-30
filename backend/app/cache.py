@@ -1,4 +1,4 @@
-"""Caching backends. Only an in-memory cache is used now that Cosmos is gone."""
+"""Caching backends. The API uses a small in-memory cache."""
 
 from __future__ import annotations
 

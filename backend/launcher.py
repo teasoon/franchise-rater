@@ -29,7 +29,6 @@ except Exception:  # noqa: BLE001 - env loading must never block startup
 
 # Defaults that make sense for a local desktop app.
 os.environ.setdefault("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
-os.environ.setdefault("CACHE_BACKEND", "memory")
 
 
 def _free_port(preferred: int = 8000) -> int:

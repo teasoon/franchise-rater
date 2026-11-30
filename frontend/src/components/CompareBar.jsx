@@ -10,7 +10,8 @@ export default function CompareBar({ compare, onSelect, onClear }) {
       </div>
       <div className="compare__control">
         {compare ? (
-          <div className="compare__chip">
+          <div className="compare__chip" aria-live="polite">
+            <span className="compare__pulse" aria-hidden="true" />
             <span>{compare.title}</span>
             <button type="button" onClick={onClear} aria-label="Remove comparison">
               ×

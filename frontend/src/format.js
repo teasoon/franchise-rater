@@ -6,21 +6,34 @@ export function formatRuntime(minutes) {
   return mins ? `${hours}h ${mins}m` : `${hours}h`
 }
 
-export function formatScore(score) {
-  if (score == null) return '—'
-  return Number.isInteger(score) ? String(score) : score.toFixed(1)
-}
-
 export function formatNumber(value, digits = 2) {
   if (value == null || Number.isNaN(value)) return '—'
   return Number(value.toFixed(digits)).toLocaleString()
 }
 
-export function scoreBand(score) {
-  if (score >= 4.5) return 'great'
-  if (score >= 3.5) return 'good'
-  if (score >= 2.5) return 'mixed'
+/** Bucket a 0–10 rating so the UI can colour it. */
+export function ratingBand(rating) {
+  if (rating == null) return 'none'
+  if (rating >= 8) return 'great'
+  if (rating >= 7) return 'good'
+  if (rating >= 6) return 'meh'
   return 'bad'
+}
+
+/** A friendly, rule-based reaction to the stats. */
+export function vibeFor(stats) {
+  const rating = stats?.weighted_average_rating
+  if (rating == null) return { emoji: '🎬', label: 'Waiting on ratings' }
+  if (rating >= 8 && stats.trend === 'improving') {
+    return { emoji: '🔥', label: 'Certified binge — and getting better' }
+  }
+  if (rating >= 8) return { emoji: '🏆', label: 'Elite franchise. Clear the calendar.' }
+  if (rating >= 7 && (stats.total_runtime_hours ?? 0) >= 10) {
+    return { emoji: '🍿', label: 'Worth the marathon' }
+  }
+  if (rating >= 7) return { emoji: '✨', label: 'Solid — hit the highlights' }
+  if (rating >= 6) return { emoji: '🎲', label: 'Mixed bag. Pick your entries.' }
+  return { emoji: '🧊', label: 'Proceed with caution' }
 }
 
 export function trendLabel(trend) {

@@ -1,39 +1,90 @@
 import { useEffect, useState } from 'react'
 import { getFranchise } from '../api.js'
-import { formatNumber, initials, trendLabel } from '../format.js'
+import {
+  formatNumber,
+  formatRuntime,
+  initials,
+  ratingBand,
+  trendLabel,
+  vibeFor,
+} from '../format.js'
+import useCountUp from '../useCountUp.js'
 import CompareBar from './CompareBar.jsx'
 import EntryTable from './EntryTable.jsx'
 import RuntimeScatter from './RuntimeScatter.jsx'
 import TrendLine from './TrendLine.jsx'
 
+function AnimatedValue({ value, digits = 2, suffix = '' }) {
+  const animated = useCountUp(value)
+  if (value == null) return <>—</>
+  return (
+    <>
+      {formatNumber(animated, digits)}
+      {suffix}
+    </>
+  )
+}
+
 function StatsStrip({ stats }) {
+  const band = ratingBand(stats.weighted_average_rating)
   return (
     <dl className="stats">
-      <div>
+      <div className={`stat-card stat-card--${band}`}>
         <dt>Weighted rating</dt>
         <dd>
-          {stats.weighted_average_rating != null
-            ? `${formatNumber(stats.weighted_average_rating)}/10`
-            : '—'}
+          <AnimatedValue value={stats.weighted_average_rating} suffix="/10" />
         </dd>
+        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div>
+      <div className="stat-card stat-card--runtime">
         <dt>Total runtime</dt>
-        <dd>{stats.total_runtime_minutes ? `${formatNumber(stats.total_runtime_hours, 1)}h` : '—'}</dd>
+        <dd>
+          {stats.total_runtime_minutes ? (
+            <AnimatedValue value={stats.total_runtime_hours} digits={1} suffix="h" />
+          ) : (
+            '—'
+          )}
+        </dd>
+        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div title="Weighted rating divided by total hours of runtime">
+      <div className="stat-card stat-card--density" title="Weighted rating divided by total hours of runtime">
         <dt>Rating per hour</dt>
-        <dd>{formatNumber(stats.rating_per_hour)}</dd>
+        <dd>
+          <AnimatedValue value={stats.rating_per_hour} />
+        </dd>
+        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div>
+      <div className={`stat-card stat-card--trend-${stats.trend}`}>
         <dt>Trend</dt>
         <dd className={`trend trend--${stats.trend}`}>{trendLabel(stats.trend)}</dd>
+        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div>
+      <div className="stat-card stat-card--count">
         <dt>Entries</dt>
-        <dd>{stats.entry_count}</dd>
+        <dd>
+          <AnimatedValue value={stats.entry_count} digits={0} />
+        </dd>
+        <span className="stat-card__spark" aria-hidden="true" />
       </div>
     </dl>
+  )
+}
+
+function ScoreRing({ rating }) {
+  if (rating == null) return null
+  const pct = Math.max(0, Math.min(100, rating * 10))
+  return (
+    <div
+      className={`score-ring score-ring--${ratingBand(rating)}`}
+      style={{ '--pct': `${pct}%` }}
+      role="img"
+      aria-label={`Weighted rating ${rating.toFixed(1)} out of 10`}
+    >
+      <span className="score-ring__inner" aria-hidden="true">
+        <strong>{rating.toFixed(1)}</strong>
+        <small>/10</small>
+      </span>
+    </div>
   )
 }
 
@@ -45,6 +96,7 @@ function LoadingState() {
         <div className="loading-state__lines">
           <div className="skeleton skeleton--title" />
           <div className="skeleton skeleton--line skeleton--short" />
+          <p className="loading-state__label">Rolling the numbers…</p>
         </div>
       </div>
       <div className="loading-state__stats">
@@ -65,6 +117,12 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
 
   const [compareData, setCompareData] = useState(null)
   const [compareError, setCompareError] = useState('')
+
+  const compareIsSelf = Boolean(
+    compare &&
+      compare.media_type === selection.media_type &&
+      compare.id === selection.id,
+  )
 
   useEffect(() => {
     const controller = new AbortController()
@@ -87,7 +145,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
   }, [selection.media_type, selection.id, attempt])
 
   useEffect(() => {
-    if (!compare) {
+    if (!compare || compareIsSelf) {
       setCompareData(null)
       setCompareError('')
       return undefined
@@ -104,7 +162,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
       })
 
     return () => controller.abort()
-  }, [compare])
+  }, [compare, compareIsSelf])
 
   if (status === 'loading') {
     return (
@@ -140,8 +198,13 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
     )
   }
 
-  const entryLabel = franchise.media_type === 'tv' ? 'seasons' : 'films'
+  const unit = franchise.media_type === 'tv' ? 'season' : 'film'
+  const entryLabel = `${franchise.entries.length} ${unit}${
+    franchise.entries.length === 1 ? '' : 's'
+  }`
   const kind = franchise.media_type === 'tv' ? 'TV series' : 'Film'
+  const vibe = vibeFor(franchise.stats)
+  const runtime = formatRuntime(franchise.stats.total_runtime_minutes)
 
   return (
     <div className="results">
@@ -169,7 +232,14 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
           </h1>
           <p className="title-block__sub">
             {franchise.franchise ? `${franchise.franchise.name} · ` : ''}
-            {franchise.entries.length} {entryLabel}
+            {entryLabel}
+            {franchise.stats.total_runtime_minutes ? ` · ${runtime}` : ''}
+          </p>
+          <p className="vibe">
+            <span className="vibe__emoji" aria-hidden="true">
+              {vibe.emoji}
+            </span>
+            {vibe.label}
           </p>
           <div className="title-block__actions">
             <a
@@ -183,17 +253,19 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
             <span className="muted">Data from TMDB</span>
           </div>
         </div>
+        <ScoreRing rating={franchise.stats.weighted_average_rating} />
       </header>
 
       <StatsStrip stats={franchise.stats} />
 
-      <div className="results__grid">
-        <RuntimeScatter primary={franchise} compare={compareData} />
-      </div>
+      <RuntimeScatter primary={franchise} compare={compareData} />
 
       <TrendLine entries={franchise.entries} />
 
       <CompareBar compare={compare} onSelect={onCompare} onClear={onClearCompare} />
+      {compareIsSelf && (
+        <p className="inline-error">That's already on the plot — pick a different franchise.</p>
+      )}
       {compareError && <p className="inline-error">Compare failed: {compareError}</p>}
 
       <EntryTable entries={franchise.entries} stats={franchise.stats} />

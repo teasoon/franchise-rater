@@ -12,9 +12,10 @@ import {
 } from 'recharts'
 import { formatRuntime } from '../format.js'
 
-const GOLD = '#e3b34a'
-const CYAN = '#5bc8d8'
+const GOLD = '#f5c451'
+const CYAN = '#5ee7f0'
 const LONG_MINUTES = 120
+const ANIMATE = import.meta.env.MODE !== 'test'
 
 function points(entries) {
   return (entries || []).filter((entry) => entry.runtime > 0 && entry.rating != null)
@@ -33,6 +34,22 @@ function ChartTooltip({ active, payload }) {
       <span>Rating {entry.rating.toFixed(1)} / 10</span>
       {entry.vote_count ? <span>{entry.vote_count.toLocaleString()} votes</span> : null}
     </div>
+  )
+}
+
+function Dot({ cx, cy, fill }) {
+  if (cx == null || cy == null) return null
+  return (
+    <g className="scatter-dot">
+      <circle
+        cx={cx}
+        cy={cy}
+        r={5.5}
+        fill={fill}
+        stroke="rgba(7, 8, 13, 0.9)"
+        strokeWidth={1.5}
+      />
+    </g>
   )
 }
 
@@ -75,19 +92,19 @@ export default function RuntimeScatter({ primary, compare }) {
       <div className="chart-wrap">
         <ResponsiveContainer width="100%" height={330}>
           <ScatterChart margin={{ top: 26, right: 18, bottom: 42, left: 0 }}>
-            <CartesianGrid stroke="#262a33" strokeDasharray="3 3" />
+            <CartesianGrid stroke="#2a2e3b" strokeDasharray="3 3" />
             <XAxis
               type="number"
               dataKey="runtime"
               name="Runtime"
               domain={[0, xMax]}
-              tick={{ fill: '#8d919d', fontSize: 12 }}
-              stroke="#333844"
+              tick={{ fill: '#9aa0b4', fontSize: 12 }}
+              stroke="#363b4a"
               label={{
                 value: 'Runtime (minutes)',
                 position: 'insideBottom',
                 offset: -26,
-                fill: '#8d919d',
+                fill: '#9aa0b4',
                 fontSize: 12,
               }}
             />
@@ -97,8 +114,8 @@ export default function RuntimeScatter({ primary, compare }) {
               name="Rating"
               domain={[0, 10]}
               ticks={[0, 2, 4, 6, 8, 10]}
-              tick={{ fill: '#8d919d', fontSize: 12 }}
-              stroke="#333844"
+              tick={{ fill: '#9aa0b4', fontSize: 12 }}
+              stroke="#363b4a"
               width={34}
             />
             <ZAxis range={[90, 90]} />
@@ -107,24 +124,32 @@ export default function RuntimeScatter({ primary, compare }) {
               x2={xMax}
               y1={7}
               y2={10}
-              fill="#4fbf87"
-              fillOpacity={0.09}
+              fill="#4ade80"
+              fillOpacity={0.08}
               stroke="none"
               ifOverflow="hidden"
-              label={{ value: 'great', position: 'insideTopRight', fill: '#6fd3a2', fontSize: 11 }}
+              label={{ value: 'great', position: 'insideTopRight', fill: '#7ee2a8', fontSize: 11 }}
             />
             <ReferenceArea
               x1={LONG_MINUTES}
               x2={xMax}
               y1={0}
               y2={6}
-              fill="#d9534f"
-              fillOpacity={0.09}
+              fill="#fb7185"
+              fillOpacity={0.08}
               stroke="none"
               ifOverflow="hidden"
-              label={{ value: 'long & low-rated', position: 'insideBottomRight', fill: '#e08581', fontSize: 11 }}
+              label={{
+                value: 'long & low-rated',
+                position: 'insideBottomRight',
+                fill: '#ff9aa9',
+                fontSize: 11,
+              }}
             />
-            <Tooltip content={<ChartTooltip />} cursor={{ strokeDasharray: '3 3' }} />
+            <Tooltip
+              content={<ChartTooltip />}
+              cursor={{ strokeDasharray: '4 4', stroke: 'rgba(245, 196, 81, 0.4)' }}
+            />
             <Legend
               verticalAlign="top"
               align="right"
@@ -132,9 +157,24 @@ export default function RuntimeScatter({ primary, compare }) {
               iconType="circle"
               wrapperStyle={{ fontSize: 12, color: '#c9cbd3' }}
             />
-            <Scatter name={primary.title} data={primaryPoints} fill={GOLD} />
+            <Scatter
+              name={primary.title}
+              data={primaryPoints}
+              fill={GOLD}
+              shape={<Dot />}
+              animationDuration={800}
+              isAnimationActive={ANIMATE}
+            />
             {comparePoints.length > 0 && (
-              <Scatter name={compare.title} data={comparePoints} fill={CYAN} />
+              <Scatter
+                name={compare.title}
+                data={comparePoints}
+                fill={CYAN}
+                shape={<Dot />}
+                animationDuration={800}
+                animationBegin={120}
+                isAnimationActive={ANIMATE}
+              />
             )}
           </ScatterChart>
         </ResponsiveContainer>

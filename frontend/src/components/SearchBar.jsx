@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { searchTitles } from '../api.js'
 import { initials } from '../format.js'
 
@@ -16,6 +16,7 @@ export default function SearchBar({
   const [active, setActive] = useState(-1)
   const rootRef = useRef(null)
   const inputRef = useRef(null)
+  const listId = useId()
 
   useEffect(() => {
     const term = query.trim()
@@ -29,6 +30,9 @@ export default function SearchBar({
     const controller = new AbortController()
     setStatus('loading')
     setError('')
+    // Drop stale hits so a fast click can never open the previous query's title.
+    setResults([])
+    setActive(-1)
 
     const timer = window.setTimeout(async () => {
       try {
@@ -88,6 +92,7 @@ export default function SearchBar({
   }
 
   const showPanel = open && query.trim().length >= 2
+  const activeOption = active >= 0 ? `${listId}-opt-${active}` : undefined
 
   return (
     <div className={`search ${compact ? 'search--compact' : ''}`} ref={rootRef}>
@@ -106,7 +111,8 @@ export default function SearchBar({
           aria-label="Search movies, shows, and franchises"
           role="combobox"
           aria-expanded={showPanel}
-          aria-controls="search-results"
+          aria-controls={listId}
+          aria-activedescendant={activeOption}
           aria-autocomplete="list"
           autoFocus={autoFocus}
           autoComplete="off"
@@ -128,20 +134,38 @@ export default function SearchBar({
         )}
       </div>
 
+      <span className="sr-only" role="status">
+        {status === 'loading'
+          ? 'Searching TMDB'
+          : status === 'done'
+            ? `${results.length} results`
+            : ''}
+      </span>
+
       {showPanel && (
-        <div className="search__panel" id="search-results" role="listbox">
-          {status === 'error' && <p className="search__empty">{error}</p>}
+        <div className="search__panel" id={listId} role="listbox">
+          {status === 'error' && (
+            <p className="search__empty" role="presentation">
+              {error}
+            </p>
+          )}
           {status === 'loading' && results.length === 0 && (
-            <p className="search__empty">Searching TMDB…</p>
+            <p className="search__empty" role="presentation">
+              Searching TMDB…
+            </p>
           )}
           {status === 'done' && results.length === 0 && (
-            <p className="search__empty">No matches. Try the full title or a different spelling.</p>
+            <p className="search__empty" role="presentation">
+              No matches. Try the full title or a different spelling.
+            </p>
           )}
           {results.map((item, index) => (
             <button
               type="button"
               key={`${item.media_type}-${item.id}`}
+              id={`${listId}-opt-${index}`}
               className={`search__option ${index === active ? 'is-active' : ''}`}
+              style={{ '--i': index }}
               role="option"
               aria-selected={index === active}
               onMouseEnter={() => setActive(index)}
@@ -162,7 +186,9 @@ export default function SearchBar({
             </button>
           ))}
           {status === 'done' && results.length > 0 && (
-            <p className="search__foot">↑↓ to browse · Enter to open</p>
+            <p className="search__foot" role="presentation">
+              ↑↓ to browse · Enter to open
+            </p>
           )}
         </div>
       )}

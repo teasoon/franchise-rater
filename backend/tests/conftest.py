@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import asyncio
-from types import SimpleNamespace
-from typing import Any, Callable
+from typing import Callable
 
 import httpx
 import pytest
@@ -44,63 +42,3 @@ def make_tmdb(handler: Callable[[httpx.Request], httpx.Response]) -> TMDBClient:
 def wire(app, *, tmdb: TMDBClient | None = None) -> None:
     if tmdb is not None:
         app.dependency_overrides[get_tmdb_client] = lambda: tmdb
-
-
-def verdict_request_body() -> dict:
-    return {
-        "id": 603,
-        "media_type": "movie",
-        "title": "The Matrix",
-        "entries": [
-            {
-                "id": 603,
-                "title": "The Matrix",
-                "year": 1999,
-                "rating": 8.2,
-                "vote_count": 25000,
-                "runtime": 136,
-            },
-            {
-                "id": 604,
-                "title": "The Matrix Reloaded",
-                "year": 2003,
-                "rating": 7.2,
-                "vote_count": 12000,
-                "runtime": 138,
-            },
-        ],
-        "stats": {"entry_count": 99},  # deliberately wrong: server must recompute
-    }
-
-
-VALID_VERDICT = {
-    "score": 4.0,
-    "verdict": "Strong start, shaky sequels",
-    "reasoning": (
-        "The first film is excellent and the runtime is reasonable. "
-        "The follow-up drops in quality without adding much time."
-    ),
-    "best_entries": ["The Matrix"],
-    "skip": [],
-    "confidence": "high",
-}
-
-
-class FakeMessages:
-    def __init__(self, replies: list[str]) -> None:
-        self.replies = list(replies)
-        self.calls: list[dict] = []
-
-    async def create(self, **kwargs):
-        self.calls.append(kwargs)
-        await asyncio.sleep(0.01)  # let concurrent callers interleave
-        reply = self.replies.pop(0)
-        return SimpleNamespace(
-            content=[SimpleNamespace(type="text", text=reply)],
-            stop_reason="end_turn",
-        )
-
-
-class FakeAnthropic:
-    def __init__(self, replies: list[str]) -> None:
-        self.messages = FakeMessages(replies)
