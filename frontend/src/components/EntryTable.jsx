@@ -64,9 +64,12 @@ export default function EntryTable({ entries, stats }) {
   return (
     <section className="panel table-panel">
       <div className="panel__head">
-        <h2>Every entry</h2>
+        <div>
+          <p className="panel__label">Every entry</p>
+          <h2>Running order</h2>
+        </div>
         <p className="muted">
-          {sort.key ? 'Sorted by your pick' : 'Release order'} · click a column to sort
+          {sort.key ? 'Sorted by your pick' : 'Release order'}, click a column to sort
         </p>
       </div>
       <div className="table-wrap">
@@ -76,8 +79,16 @@ export default function EntryTable({ entries, stats }) {
           </caption>
           <thead>
             <tr>
+              <th scope="col" className="cell-index">
+                <span className="sr-only">Row</span>
+              </th>
               {COLUMNS.map((column) => (
-                <th key={column.key} scope="col" aria-sort={ariaSort(column.key)}>
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={column.numeric ? 'num' : undefined}
+                  aria-sort={ariaSort(column.key)}
+                >
                   <button type="button" className="th-sort" onClick={() => toggle(column.key)}>
                     {column.label}
                     <span className="th-sort__icon" aria-hidden="true">
@@ -90,7 +101,8 @@ export default function EntryTable({ entries, stats }) {
           </thead>
           <tbody>
             {ordered.map((entry, index) => (
-              <tr key={entry.id} style={{ '--i': index }}>
+              <tr key={entry.id}>
+                <td className="cell-index">{String(index + 1).padStart(2, '0')}</td>
                 <td className="cell-title">
                   {entry.letterboxd_url ? (
                     <a href={entry.letterboxd_url} target="_blank" rel="noreferrer">
@@ -99,13 +111,13 @@ export default function EntryTable({ entries, stats }) {
                   ) : (
                     entry.title
                   )}
-                  {entry.id === bestId && <span className="badge badge--best">best</span>}
+                  {entry.id === bestId && <span className="mark mark--best">best</span>}
                   {entry.id === worstId && entries.length > 1 && (
-                    <span className="badge badge--worst">weakest</span>
+                    <span className="mark mark--worst">weakest</span>
                   )}
                 </td>
-                <td>{entry.year ?? '—'}</td>
-                <td>
+                <td className="num">{entry.year ?? '—'}</td>
+                <td className="num">
                   {entry.rating != null ? (
                     <span className="rating-cell">
                       <span
@@ -119,11 +131,13 @@ export default function EntryTable({ entries, stats }) {
                     '—'
                   )}
                 </td>
-                <td>{entry.vote_count ? entry.vote_count.toLocaleString() : '—'}</td>
-                <td>
+                <td className="num">
+                  {entry.vote_count ? entry.vote_count.toLocaleString() : '—'}
+                </td>
+                <td className="num">
                   {formatRuntime(entry.runtime)}
                   {entry.episode_count ? (
-                    <span className="muted"> · {entry.episode_count} eps</span>
+                    <span className="muted">, {entry.episode_count} eps</span>
                   ) : null}
                 </td>
               </tr>

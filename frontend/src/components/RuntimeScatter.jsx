@@ -11,9 +11,8 @@ import {
   ZAxis,
 } from 'recharts'
 import { formatRuntime } from '../format.js'
+import { CHART } from '../theme.js'
 
-const GOLD = '#f5c451'
-const CYAN = '#5ee7f0'
 const LONG_MINUTES = 120
 const ANIMATE = import.meta.env.MODE !== 'test'
 
@@ -46,7 +45,7 @@ function Dot({ cx, cy, fill }) {
         cy={cy}
         r={5.5}
         fill={fill}
-        stroke="rgba(7, 8, 13, 0.9)"
+        stroke={CHART.ground}
         strokeWidth={1.5}
       />
     </g>
@@ -63,7 +62,7 @@ export default function RuntimeScatter({ primary, compare }) {
       <section className="panel chart-panel">
         <div className="panel__head">
           <div>
-            <p className="eyebrow">Runtime × rating</p>
+            <p className="panel__label">Runtime × rating</p>
             <h2>Cost vs. quality</h2>
           </div>
         </div>
@@ -81,30 +80,30 @@ export default function RuntimeScatter({ primary, compare }) {
     <section className="panel chart-panel">
       <div className="panel__head">
         <div>
-          <p className="eyebrow">Runtime × rating</p>
+          <p className="panel__label">Runtime × rating</p>
           <h2>Cost vs. quality</h2>
         </div>
         <p className="chart-panel__hint">
-          Green zone: 2h+ and 7.0+. Red zone: 2h+ and under 6.0.
+          Upper band: 2h+ and 7.0+. Lower band: 2h+ and under 6.0.
         </p>
       </div>
 
       <div className="chart-wrap">
         <ResponsiveContainer width="100%" height={330}>
           <ScatterChart margin={{ top: 26, right: 18, bottom: 42, left: 0 }}>
-            <CartesianGrid stroke="#2a2e3b" strokeDasharray="3 3" />
+            <CartesianGrid stroke={CHART.grid} strokeDasharray="2 4" />
             <XAxis
               type="number"
               dataKey="runtime"
               name="Runtime"
               domain={[0, xMax]}
-              tick={{ fill: '#9aa0b4', fontSize: 12 }}
-              stroke="#363b4a"
+              tick={{ fill: CHART.muted, fontSize: 12 }}
+              stroke={CHART.axis}
               label={{
                 value: 'Runtime (minutes)',
                 position: 'insideBottom',
                 offset: -26,
-                fill: '#9aa0b4',
+                fill: CHART.muted,
                 fontSize: 12,
               }}
             />
@@ -114,8 +113,8 @@ export default function RuntimeScatter({ primary, compare }) {
               name="Rating"
               domain={[0, 10]}
               ticks={[0, 2, 4, 6, 8, 10]}
-              tick={{ fill: '#9aa0b4', fontSize: 12 }}
-              stroke="#363b4a"
+              tick={{ fill: CHART.muted, fontSize: 12 }}
+              stroke={CHART.axis}
               width={34}
             />
             <ZAxis range={[90, 90]} />
@@ -124,43 +123,48 @@ export default function RuntimeScatter({ primary, compare }) {
               x2={xMax}
               y1={7}
               y2={10}
-              fill="#4ade80"
-              fillOpacity={0.08}
+              fill={CHART.sage}
+              fillOpacity={0.07}
               stroke="none"
               ifOverflow="hidden"
-              label={{ value: 'great', position: 'insideTopRight', fill: '#7ee2a8', fontSize: 11 }}
+              label={{
+                value: 'worth it',
+                position: 'insideTopRight',
+                fill: CHART.sage,
+                fontSize: 11,
+              }}
             />
             <ReferenceArea
               x1={LONG_MINUTES}
               x2={xMax}
               y1={0}
               y2={6}
-              fill="#fb7185"
-              fillOpacity={0.08}
+              fill={CHART.vermilion}
+              fillOpacity={0.07}
               stroke="none"
               ifOverflow="hidden"
               label={{
-                value: 'long & low-rated',
+                value: 'long and low-rated',
                 position: 'insideBottomRight',
-                fill: '#ff9aa9',
+                fill: CHART.vermilion,
                 fontSize: 11,
               }}
             />
             <Tooltip
               content={<ChartTooltip />}
-              cursor={{ strokeDasharray: '4 4', stroke: 'rgba(245, 196, 81, 0.4)' }}
+              cursor={{ strokeDasharray: '4 4', stroke: 'rgba(236, 174, 74, 0.45)' }}
             />
             <Legend
               verticalAlign="top"
               align="right"
               height={28}
               iconType="circle"
-              wrapperStyle={{ fontSize: 12, color: '#c9cbd3' }}
+              wrapperStyle={{ fontSize: 12, color: CHART.muted }}
             />
             <Scatter
               name={primary.title}
               data={primaryPoints}
-              fill={GOLD}
+              fill={CHART.amber}
               shape={<Dot />}
               animationDuration={800}
               isAnimationActive={ANIMATE}
@@ -169,7 +173,7 @@ export default function RuntimeScatter({ primary, compare }) {
               <Scatter
                 name={compare.title}
                 data={comparePoints}
-                fill={CYAN}
+                fill={CHART.steel}
                 shape={<Dot />}
                 animationDuration={800}
                 animationBegin={120}

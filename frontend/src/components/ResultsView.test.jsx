@@ -44,7 +44,8 @@ describe('ResultsView', () => {
         onBack={() => {}}
       />,
     )
-    await waitFor(() => screen.getByText(/Dune Collection · 1 film/))
+    await waitFor(() => screen.getByText('Dune Collection'))
+    expect(screen.getByText('1 film')).toBeInTheDocument()
     expect(await screen.findByText('7.8/10', {}, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /weighted rating 7.8/i })).toBeInTheDocument()
   })

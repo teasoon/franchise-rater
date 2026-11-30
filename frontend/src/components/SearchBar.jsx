@@ -97,9 +97,10 @@ export default function SearchBar({
   return (
     <div className={`search ${compact ? 'search--compact' : ''}`} ref={rootRef}>
       <div className="search__field">
-        <span className="search__icon" aria-hidden="true">
-          ⌕
-        </span>
+        <svg className="search__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="1.75" />
+          <path d="M12.6 12.6 17 17" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
         <input
           ref={inputRef}
           type="search"
@@ -129,7 +130,14 @@ export default function SearchBar({
             }}
             aria-label="Clear search"
           >
-            ×
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M4 4l8 8M12 4l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         )}
       </div>
@@ -165,7 +173,6 @@ export default function SearchBar({
               key={`${item.media_type}-${item.id}`}
               id={`${listId}-opt-${index}`}
               className={`search__option ${index === active ? 'is-active' : ''}`}
-              style={{ '--i': index }}
               role="option"
               aria-selected={index === active}
               onMouseEnter={() => setActive(index)}
@@ -179,8 +186,8 @@ export default function SearchBar({
               <span className="search__meta">
                 <strong>{item.title}</strong>
                 <span>
-                  {item.year || '—'} · {item.media_type === 'tv' ? 'TV' : 'Film'}
-                  {item.rating ? ` · ★ ${item.rating.toFixed(1)}` : ''}
+                  {item.year || '—'}, {item.media_type === 'tv' ? 'TV series' : 'film'}
+                  {item.rating ? `, ${item.rating.toFixed(1)}/10` : ''}
                 </span>
               </span>
             </button>

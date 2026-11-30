@@ -26,17 +26,15 @@ function AnimatedValue({ value, digits = 2, suffix = '' }) {
 }
 
 function StatsStrip({ stats }) {
-  const band = ratingBand(stats.weighted_average_rating)
   return (
     <dl className="stats">
-      <div className={`stat-card stat-card--${band}`}>
+      <div className="stat-cell">
         <dt>Weighted rating</dt>
         <dd>
           <AnimatedValue value={stats.weighted_average_rating} suffix="/10" />
         </dd>
-        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div className="stat-card stat-card--runtime">
+      <div className="stat-cell">
         <dt>Total runtime</dt>
         <dd>
           {stats.total_runtime_minutes ? (
@@ -45,45 +43,42 @@ function StatsStrip({ stats }) {
             '—'
           )}
         </dd>
-        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div className="stat-card stat-card--density" title="Weighted rating divided by total hours of runtime">
+      <div className="stat-cell" title="Weighted rating divided by total hours of runtime">
         <dt>Rating per hour</dt>
         <dd>
           <AnimatedValue value={stats.rating_per_hour} />
         </dd>
-        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div className={`stat-card stat-card--trend-${stats.trend}`}>
+      <div className="stat-cell">
         <dt>Trend</dt>
         <dd className={`trend trend--${stats.trend}`}>{trendLabel(stats.trend)}</dd>
-        <span className="stat-card__spark" aria-hidden="true" />
       </div>
-      <div className="stat-card stat-card--count">
+      <div className="stat-cell">
         <dt>Entries</dt>
         <dd>
           <AnimatedValue value={stats.entry_count} digits={0} />
         </dd>
-        <span className="stat-card__spark" aria-hidden="true" />
       </div>
     </dl>
   )
 }
 
-function ScoreRing({ rating }) {
+function Score({ rating }) {
   if (rating == null) return null
   const pct = Math.max(0, Math.min(100, rating * 10))
   return (
     <div
-      className={`score-ring score-ring--${ratingBand(rating)}`}
-      style={{ '--pct': `${pct}%` }}
+      className={`score score--${ratingBand(rating)}`}
       role="img"
       aria-label={`Weighted rating ${rating.toFixed(1)} out of 10`}
     >
-      <span className="score-ring__inner" aria-hidden="true">
-        <strong>{rating.toFixed(1)}</strong>
-        <small>/10</small>
+      <span className="score__value">
+        {rating.toFixed(1)}
+        <span className="score__den">/10</span>
       </span>
+      <span className="score__meter" style={{ '--pct': `${pct}%` }} aria-hidden="true" />
+      <span className="score__caption">Weighted rating</span>
     </div>
   )
 }
@@ -182,7 +177,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
           ← New search
         </button>
         <section className="panel error-panel" aria-live="assertive">
-          <p className="eyebrow">Something went wrong</p>
+          <p className="panel__label">Something went wrong</p>
           <h2>Couldn't load that title</h2>
           <p className="muted">{error || 'Unknown error'}</p>
           <div className="error-panel__actions">
@@ -225,20 +220,18 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
           </div>
         )}
         <div className="title-block__body">
-          <p className="eyebrow">{kind}</p>
+          <p className="title-block__label">{kind}</p>
           <h1>
             {franchise.title}
             {franchise.year ? <span className="title-block__year"> {franchise.year}</span> : null}
           </h1>
           <p className="title-block__sub">
-            {franchise.franchise ? `${franchise.franchise.name} · ` : ''}
-            {entryLabel}
-            {franchise.stats.total_runtime_minutes ? ` · ${runtime}` : ''}
+            {franchise.franchise ? <span>{franchise.franchise.name}</span> : null}
+            <span>{entryLabel}</span>
+            {franchise.stats.total_runtime_minutes ? <span>{runtime}</span> : null}
           </p>
-          <p className="vibe">
-            <span className="vibe__emoji" aria-hidden="true">
-              {vibe.emoji}
-            </span>
+          <p className="note">
+            <span className="note__label">Programme note</span>
             {vibe.label}
           </p>
           <div className="title-block__actions">
@@ -253,7 +246,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
             <span className="muted">Data from TMDB</span>
           </div>
         </div>
-        <ScoreRing rating={franchise.stats.weighted_average_rating} />
+        <Score rating={franchise.stats.weighted_average_rating} />
       </header>
 
       <StatsStrip stats={franchise.stats} />

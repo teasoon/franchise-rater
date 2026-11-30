@@ -67,4 +67,6 @@ franchise-rater/
 - [x] README + PLAN
 - [x] Vibrant UI: aurora background, spotlight hero, score ring, count-up stats,
       vibe chip, animated charts, sortable table
+- [x] Design system: Projection Ledger direction, DESIGN.md, vendored design
+      skills, motion probe passing
 - [ ] (Optional) Observability, auth, saved franchises

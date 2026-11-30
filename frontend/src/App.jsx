@@ -1,25 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import ResultsView from './components/ResultsView.jsx'
 import SearchBar from './components/SearchBar.jsx'
 
-const EYEBROWS = [
-  'Before you commit the weekend',
-  'Six films. One weekend. Worth it?',
-  'Because the sequel is always a gamble',
-]
-
 const POPULAR_PICKS = [
-  { id: 438631, media_type: 'movie', title: 'Dune', year: 2021, emoji: '🏜️' },
-  { id: 238, media_type: 'movie', title: 'The Godfather', year: 1972, emoji: '🍝' },
+  { id: 438631, media_type: 'movie', title: 'Dune', year: 2021 },
+  { id: 238, media_type: 'movie', title: 'The Godfather', year: 1972 },
   {
     id: 120,
     media_type: 'movie',
     title: 'The Lord of the Rings: The Fellowship of the Ring',
     year: 2001,
-    emoji: '💍',
   },
-  { id: 1396, media_type: 'tv', title: 'Breaking Bad', year: 2008, emoji: '🧪' },
-  { id: 671, media_type: 'movie', title: "Harry Potter and the Sorcerer's Stone", year: 2001, emoji: '🪄' },
+  { id: 1396, media_type: 'tv', title: 'Breaking Bad', year: 2008 },
+  { id: 671, media_type: 'movie', title: "Harry Potter and the Sorcerer's Stone", year: 2001 },
 ]
 
 function readSelectionFromUrl() {
@@ -50,24 +43,22 @@ function syncUrl(selection) {
   window.history.replaceState({}, '', url)
 }
 
+function ReelMark() {
+  return (
+    <svg className="brand__mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="12" cy="12" r="2.1" fill="currentColor" />
+      <circle cx="12" cy="6.7" r="1.5" fill="currentColor" />
+      <circle cx="17.3" cy="12" r="1.5" fill="currentColor" />
+      <circle cx="12" cy="17.3" r="1.5" fill="currentColor" />
+      <circle cx="6.7" cy="12" r="1.5" fill="currentColor" />
+    </svg>
+  )
+}
+
 export default function App() {
   const [selection, setSelection] = useState(readSelectionFromUrl)
   const [compare, setCompare] = useState(null)
-  const [eyebrowIndex, setEyebrowIndex] = useState(0)
-  const heroRef = useRef(null)
-
-  useEffect(() => {
-    if (selection) return undefined
-    const reduced =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) return undefined
-    const timer = window.setInterval(
-      () => setEyebrowIndex((index) => (index + 1) % EYEBROWS.length),
-      4200,
-    )
-    return () => window.clearInterval(timer)
-  }, [selection])
 
   function openTitle(item) {
     setSelection(item)
@@ -83,63 +74,64 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  function trackSpotlight(event) {
-    const node = heroRef.current
-    if (!node) return
-    const rect = node.getBoundingClientRect()
-    node.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-    node.style.setProperty('--my', `${event.clientY - rect.top}px`)
-  }
-
   return (
     <div className="app">
       <header className="site-header">
         <button type="button" className="brand" onClick={goHome} aria-label="Franchise Rater home">
-          <span className="brand__mark" aria-hidden="true">
-            ★
-          </span>
+          <ReelMark />
           <span className="brand__text">
-            Franchise <em>Rater</em>
+            Franchise <span className="brand__accent">Rater</span>
           </span>
         </button>
-        <p className="site-header__hint">TMDB data · franchise stats</p>
+        <p className="site-header__hint">TMDB data, tallied</p>
       </header>
 
       <main>
-        <section
-          ref={heroRef}
-          className={selection ? 'hero hero--compact' : 'hero'}
-          onPointerMove={trackSpotlight}
-        >
+        <section className={selection ? 'hero hero--compact' : 'hero'}>
           {!selection && (
-            <div className="hero__intro">
-              <p className="eyebrow eyebrow--rotator" key={eyebrowIndex}>
-                {EYEBROWS[eyebrowIndex]}
-              </p>
-              <h1>
-                Is the whole franchise <em>worth it?</em>
-              </h1>
-              <p className="hero__lede">
-                Search a film, show, or franchise. We pull ratings, runtimes, and release
-                years from TMDB, and compute the stats that matter.
-              </p>
-              <div className="hero__picks" aria-label="Popular picks">
-                <span className="hero__picks-label">Try one</span>
-                {POPULAR_PICKS.map((pick) => (
-                  <button
-                    type="button"
-                    key={`${pick.media_type}-${pick.id}`}
-                    className="pick"
-                    onClick={() => openTitle(pick)}
-                  >
-                    <span aria-hidden="true">{pick.emoji}</span>
-                    {pick.title}
-                  </button>
-                ))}
+            <>
+              <div className="hero__intro">
+                <h1>
+                  The whole franchise,
+                  <br />
+                  by the numbers.
+                </h1>
+                <p className="hero__lede">
+                  Search a film, show, or collection. We pull every entry from TMDB and total
+                  the ratings, hours, and trend.
+                </p>
+                <SearchBar onSelect={openTitle} autoFocus />
               </div>
-            </div>
+
+              <aside className="now-showing" aria-labelledby="now-showing-title">
+                <div className="now-showing__head">
+                  <h2 id="now-showing-title">Now showing</h2>
+                  <span className="now-showing__hint">5 starters</span>
+                </div>
+                <ol className="strip">
+                  {POPULAR_PICKS.map((pick, index) => (
+                    <li key={`${pick.media_type}-${pick.id}`}>
+                      <button
+                        type="button"
+                        className="strip__frame"
+                        onClick={() => openTitle(pick)}
+                      >
+                        <span className="strip__no">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="strip__body">
+                          <span className="strip__title">{pick.title}</span>
+                          <span className="strip__meta">
+                            {pick.year}, {pick.media_type === 'tv' ? 'TV series' : 'film'}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </aside>
+            </>
           )}
-          <SearchBar onSelect={openTitle} autoFocus={!selection} />
+
+          {selection && <SearchBar onSelect={openTitle} />}
         </section>
 
         {selection ? (
@@ -152,36 +144,37 @@ export default function App() {
             onBack={goHome}
           />
         ) : (
-          <section className="how" aria-label="How it works">
-            <div className="how__card">
-              <span className="how__number">01</span>
-              <span className="how__emoji" aria-hidden="true">
-                🔎
-              </span>
-              <h2>Search anything</h2>
-              <p>Films, TV shows, and whole TMDB collections. No account needed.</p>
+          <section className="ledger" aria-labelledby="ledger-title">
+            <div className="ledger__intro">
+              <h2 id="ledger-title">What the ledger shows</h2>
+              <p>Every figure is computed from the entries TMDB returns. Nothing is estimated.</p>
             </div>
-            <div className="how__card">
-              <span className="how__number">02</span>
-              <span className="how__emoji" aria-hidden="true">
-                📊
-              </span>
-              <h2>Real numbers</h2>
-              <p>
-                Weighted ratings, total hours, and the runtime-versus-quality scatter —
-                all computed from TMDB data.
-              </p>
-            </div>
-            <div className="how__card">
-              <span className="how__number">03</span>
-              <span className="how__emoji" aria-hidden="true">
-                ⚔️
-              </span>
-              <h2>Compare &amp; explore</h2>
-              <p>
-                Browse entries, compare two franchises, and see which ones earn their runtime.
-              </p>
-            </div>
+            <dl className="ledger__list">
+              <div className="ledger__row">
+                <dt>
+                  <span className="ledger__no">01</span>Weighted rating
+                </dt>
+                <dd>Averaged by vote count, so one loud fanbase cannot carry a weak entry.</dd>
+              </div>
+              <div className="ledger__row">
+                <dt>
+                  <span className="ledger__no">02</span>Runtime
+                </dt>
+                <dd>
+                  Total hours across every film or season, plus a rating-per-hour figure for the
+                  whole run.
+                </dd>
+              </div>
+              <div className="ledger__row">
+                <dt>
+                  <span className="ledger__no">03</span>Trend
+                </dt>
+                <dd>
+                  A straight-line fit across ratings in release order, with the best and weakest
+                  entries marked in the running order.
+                </dd>
+              </div>
+            </dl>
           </section>
         )}
       </main>
@@ -191,7 +184,7 @@ export default function App() {
           Ratings and artwork from TMDB. Stats and charts are computed from the data.
           Letterboxd links are plain outbound links.
         </p>
-        <p className="muted">Franchise Rater · {new Date().getFullYear()}</p>
+        <p>Franchise Rater, {new Date().getFullYear()}</p>
       </footer>
     </div>
   )

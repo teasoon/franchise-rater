@@ -20,20 +20,20 @@ export function ratingBand(rating) {
   return 'bad'
 }
 
-/** A friendly, rule-based reaction to the stats. */
+/** A rule-based programme note for the stats. */
 export function vibeFor(stats) {
   const rating = stats?.weighted_average_rating
-  if (rating == null) return { emoji: '🎬', label: 'Waiting on ratings' }
+  if (rating == null) return { label: 'Waiting on ratings.' }
   if (rating >= 8 && stats.trend === 'improving') {
-    return { emoji: '🔥', label: 'Certified binge — and getting better' }
+    return { label: 'Binge now. It gets better as it goes.' }
   }
-  if (rating >= 8) return { emoji: '🏆', label: 'Elite franchise. Clear the calendar.' }
+  if (rating >= 8) return { label: 'Elite run. Clear the calendar.' }
   if (rating >= 7 && (stats.total_runtime_hours ?? 0) >= 10) {
-    return { emoji: '🍿', label: 'Worth the marathon' }
+    return { label: 'Worth the marathon.' }
   }
-  if (rating >= 7) return { emoji: '✨', label: 'Solid — hit the highlights' }
-  if (rating >= 6) return { emoji: '🎲', label: 'Mixed bag. Pick your entries.' }
-  return { emoji: '🧊', label: 'Proceed with caution' }
+  if (rating >= 7) return { label: 'Solid run. Hit the highlights.' }
+  if (rating >= 6) return { label: 'Mixed bag. Choose your entries.' }
+  return { label: 'Proceed with caution.' }
 }
 
 export function trendLabel(trend) {

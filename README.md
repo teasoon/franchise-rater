@@ -129,14 +129,20 @@ The `release` workflow builds the executable on `windows-latest` and attaches
 - CSP allows the bundled Google Fonts stylesheet and font files; everything else
   stays same-origin.
 
-## UI details
+## Design
 
-- Animated aurora background and a pointer-following hero spotlight.
-- Popular-pick shortcuts on the landing page.
-- Count-up stat cards, a rating score ring, and a rule-based "vibe" chip.
-- Sortable entry table (click any column; missing values sink to the bottom).
-- Animated runtime × rating scatter and rating-over-time area chart.
-- Full `prefers-reduced-motion` fallbacks.
+The interface follows `DESIGN.md` — a "Projection Ledger" direction: warm ink-dark
+ground, cream programme text, projection-bulb amber, oxblood stamps, filmstrip
+perforations. Three families (Gloock, Archivo, IBM Plex Mono), two radii, one shadow
+approach. `prefers-reduced-motion` and WCAG 2.2 AA are built in.
+
+Three design skills are vendored under `.opencode/skills/`:
+- `make-interfaces-feel-better` — polish rules (concentric radii, tabular nums,
+  exact transitions, hit areas, press feedback).
+- `frontend-design-deslop` — non-generic UI strategy and the slop audit.
+- `better-design` — art direction, DESIGN.md contract, AI-slop catalog, motion probe.
+
+The motion probe reports zero errors on the landing and results pages.
 
 ## Known limitations
 
