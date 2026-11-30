@@ -1,18 +1,13 @@
-"""Pydantic models for every request, response and the Claude verdict."""
+"""Pydantic models for search and franchise responses."""
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, Field
 
 MediaType = Literal["movie", "tv"]
 Trend = Literal["improving", "declining", "flat"]
-Confidence = Literal["low", "medium", "high"]
-
-
-# ---------------------------------------------------------------- search
 
 
 class SearchResult(BaseModel):
@@ -29,9 +24,6 @@ class SearchResponse(BaseModel):
     query: str
     page: int
     results: list[SearchResult]
-
-
-# ------------------------------------------------------------- franchise
 
 
 class Entry(BaseModel):
@@ -80,45 +72,3 @@ class FranchiseResponse(BaseModel):
     franchise: FranchiseRef | None = None
     entries: list[Entry]
     stats: Stats
-
-
-# --------------------------------------------------------------- verdict
-
-
-ShortTitle = Annotated[str, Field(min_length=1, max_length=120)]
-
-
-class VerdictPayload(BaseModel):
-    """Exactly the JSON contract we ask Claude to return."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    score: float = Field(ge=1, le=5, multiple_of=0.5)
-    verdict: str = Field(min_length=2, max_length=80)
-    reasoning: str = Field(min_length=40, max_length=900)
-    best_entries: list[ShortTitle] = Field(default_factory=list, max_length=3)
-    skip: list[ShortTitle] = Field(default_factory=list, max_length=3)
-    confidence: Confidence
-
-    @field_validator("verdict", "reasoning")
-    @classmethod
-    def _strip(cls, value: str) -> str:
-        return value.strip()
-
-
-class VerdictRequest(BaseModel):
-    id: int = Field(gt=0)
-    media_type: MediaType
-    title: str = Field(min_length=1, max_length=200)
-    entries: list[Entry] = Field(min_length=1, max_length=50)
-    # Accepted for API compatibility; the server always recomputes stats.
-    stats: Stats | None = None
-
-
-class VerdictResponse(BaseModel):
-    id: int
-    media_type: MediaType
-    cached: bool = False
-    model: str
-    generated_at: datetime
-    verdict: VerdictPayload

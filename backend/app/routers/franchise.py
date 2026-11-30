@@ -34,9 +34,12 @@ async def get_franchise(
     tmdb: TMDBClient = Depends(get_tmdb_client),
 ) -> FranchiseResponse:
     response.headers["Cache-Control"] = "public, max-age=60"
-    if media_type == "movie":
-        return await _movie_franchise(tmdb, tmdb_id)
-    return await _tv_franchise(tmdb, tmdb_id)
+    try:
+        if media_type == "movie":
+            return await asyncio.wait_for(_movie_franchise(tmdb, tmdb_id), timeout=25)
+        return await asyncio.wait_for(_tv_franchise(tmdb, tmdb_id), timeout=25)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(status_code=504, detail="Franchise data took too long to load") from exc
 
 
 # ------------------------------------------------------------------ movies

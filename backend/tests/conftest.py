@@ -8,13 +8,8 @@ import httpx
 import pytest
 
 from app.config import Settings
-from app.deps import (
-    get_tmdb_client,
-    get_verdict_limiter,
-    get_verdict_service,
-)
+from app.deps import get_tmdb_client
 from app.main import create_app
-from app.ratelimit import SlidingWindowLimiter
 from app.tmdb import TMDBClient
 
 
@@ -22,10 +17,7 @@ from app.tmdb import TMDBClient
 def settings() -> Settings:
     return Settings(
         tmdb_token="test-token",
-        anthropic_api_key="test-key",
-        anthropic_model="claude-sonnet-5-5",
         allowed_origins=("http://localhost:5173",),
-        verdict_rate_limit=100,
     )
 
 
@@ -49,13 +41,9 @@ def make_tmdb(handler: Callable[[httpx.Request], httpx.Response]) -> TMDBClient:
     )
 
 
-def wire(app, *, tmdb: TMDBClient | None = None, service: Any = None, limit: int = 100) -> None:
+def wire(app, *, tmdb: TMDBClient | None = None) -> None:
     if tmdb is not None:
         app.dependency_overrides[get_tmdb_client] = lambda: tmdb
-    if service is not None:
-        app.dependency_overrides[get_verdict_service] = lambda: service
-    limiter = SlidingWindowLimiter(limit)
-    app.dependency_overrides[get_verdict_limiter] = lambda: limiter
 
 
 def verdict_request_body() -> dict:

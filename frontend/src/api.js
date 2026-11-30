@@ -34,22 +34,3 @@ export function searchTitles(query, signal) {
 export function getFranchise(mediaType, id, signal) {
   return request(`/api/franchise/${mediaType}/${id}`, { signal })
 }
-
-export function getVerdict(franchise, signal) {
-  const payload = {
-    id: franchise.id,
-    media_type: franchise.media_type,
-    title: franchise.title,
-    entries: franchise.entries,
-    stats: franchise.stats,
-  }
-  return request('/api/verdict', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    signal,
-  })
-}
-
-export function getHealth(signal) {
-  return request('/api/health', { signal })
-}

@@ -59,7 +59,7 @@ export default function App() {
             Franchise <em>Rater</em>
           </span>
         </button>
-        <p className="site-header__hint">TMDB data · Claude verdict</p>
+        <p className="site-header__hint">TMDB data · franchise stats</p>
       </header>
 
       <main>
@@ -72,7 +72,7 @@ export default function App() {
               </h1>
               <p className="hero__lede">
                 Search a film, show, or franchise. We pull ratings, runtimes, and release
-                years from TMDB, then Claude gives you a straight answer out of 5.
+                years from TMDB, and compute the stats that matter.
               </p>
             </div>
           )}
@@ -105,9 +105,9 @@ export default function App() {
             </div>
             <div className="how__card">
               <span className="how__number">03</span>
-              <h2>A straight answer</h2>
+              <h2>Compare & explore</h2>
               <p>
-                Claude reads the numbers and returns a score, a verdict, and what to skip.
+                Browse entries, compare two franchises, and see which ones earn their runtime.
               </p>
             </div>
           </section>
@@ -116,7 +116,7 @@ export default function App() {
 
       <footer className="site-footer">
         <p>
-          Ratings and artwork from TMDB. Verdicts are generated opinions, not facts.
+          Ratings and artwork from TMDB. Stats and charts are computed from the data.
           Letterboxd links are plain outbound links.
         </p>
         <p className="muted">Franchise Rater · {new Date().getFullYear()}</p>

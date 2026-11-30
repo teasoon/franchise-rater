@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getFranchise, getVerdict, getHealth } from '../api.js'
+import { getFranchise } from '../api.js'
 import { formatNumber, initials, trendLabel } from '../format.js'
 import CompareBar from './CompareBar.jsx'
 import EntryTable from './EntryTable.jsx'
 import RuntimeScatter from './RuntimeScatter.jsx'
 import TrendLine from './TrendLine.jsx'
-import VerdictCard from './VerdictCard.jsx'
 
 function StatsStrip({ stats }) {
   return (
@@ -40,7 +39,7 @@ function StatsStrip({ stats }) {
 
 function LoadingState() {
   return (
-    <div className="loading-state" aria-busy="true">
+    <div className="loading-state" aria-busy="true" aria-live="polite">
       <div className="loading-state__head">
         <div className="skeleton skeleton--poster" />
         <div className="loading-state__lines">
@@ -64,24 +63,8 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
 
-  const [verdict, setVerdict] = useState(null)
-  const [verdictStatus, setVerdictStatus] = useState('loading')
-  const [verdictError, setVerdictError] = useState('')
-  const [verdictAttempt, setVerdictAttempt] = useState(0)
-  const [verdictDisabled, setVerdictDisabled] = useState(false)
-
   const [compareData, setCompareData] = useState(null)
   const [compareError, setCompareError] = useState('')
-
-  const [anthropicConfigured, setAnthropicConfigured] = useState(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    getHealth(controller.signal)
-      .then((data) => setAnthropicConfigured(Boolean(data?.anthropic_configured)))
-      .catch(() => setAnthropicConfigured(false))
-    return () => controller.abort()
-  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -102,34 +85,6 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
 
     return () => controller.abort()
   }, [selection.media_type, selection.id, attempt])
-
-  useEffect(() => {
-    if (!franchise) return undefined
-    if (anthropicConfigured === null) return undefined
-    if (!anthropicConfigured) {
-      setVerdictDisabled(true)
-      setVerdictStatus('ready')
-      return undefined
-    }
-    const controller = new AbortController()
-    setVerdict(null)
-    setVerdictStatus('loading')
-    setVerdictError('')
-    setVerdictDisabled(false)
-
-    getVerdict(franchise, controller.signal)
-      .then((data) => {
-        setVerdict(data)
-        setVerdictStatus('ready')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setVerdictError(err.message)
-        setVerdictStatus('error')
-      })
-
-    return () => controller.abort()
-  }, [franchise, verdictAttempt, anthropicConfigured])
 
   useEffect(() => {
     if (!compare) {
@@ -168,9 +123,9 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
         <button type="button" className="back" onClick={onBack}>
           ← New search
         </button>
-        <section className="panel error-panel">
+        <section className="panel error-panel" aria-live="assertive">
           <p className="eyebrow">Something went wrong</p>
-          <h2>Couldn’t load that title</h2>
+          <h2>Couldn't load that title</h2>
           <p className="muted">{error || 'Unknown error'}</p>
           <div className="error-panel__actions">
             <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
@@ -186,11 +141,7 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
   }
 
   const entryLabel = franchise.media_type === 'tv' ? 'seasons' : 'films'
-  const kind = franchise.franchise
-    ? 'Collection'
-    : franchise.media_type === 'tv'
-      ? 'TV series'
-      : 'Film'
+  const kind = franchise.media_type === 'tv' ? 'TV series' : 'Film'
 
   return (
     <div className="results">
@@ -237,13 +188,6 @@ export default function ResultsView({ selection, compare, onCompare, onClearComp
       <StatsStrip stats={franchise.stats} />
 
       <div className="results__grid">
-        <VerdictCard
-          verdict={verdict}
-          status={verdictStatus}
-          error={verdictError}
-          disabled={verdictDisabled}
-          onRetry={() => setVerdictAttempt((n) => n + 1)}
-        />
         <RuntimeScatter primary={franchise} compare={compareData} />
       </div>
 
