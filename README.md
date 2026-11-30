@@ -56,6 +56,16 @@ cd backend
 
 TMDB and Anthropic are mocked; no network or API keys are needed.
 
+### Live smoke test
+
+Once `backend/.env` has real keys, one command exercises search → franchise →
+Claude verdict through the real app (it makes one paid model call):
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\smoke_live.py "dune"      # or: --type tv --id 1399
+```
+
 ## Environment variables
 
 | Variable | Default | Purpose |
