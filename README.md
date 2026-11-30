@@ -150,6 +150,34 @@ widen `ALLOWED_ORIGINS` unless you add another frontend.
 - Request bodies are capped at 50 entries; all numeric fields are range-checked.
 - Upstream error text is never echoed to clients; only safe messages are.
 
+## Building a Windows executable
+
+The repo ships a PyInstaller spec so you can produce a single-folder Windows
+build that bundles the Python backend and the built React frontend. Users only
+need to double-click `FranchiseRater.exe`; it starts a local server on
+`127.0.0.1` and opens the browser.
+
+```powershell
+# From the repo root, in PowerShell:
+.\scripts\build_windows.ps1
+# Output: dist\FranchiseRater\FranchiseRater.exe
+```
+
+Before distributing, put a `TMDB_TOKEN` (and optionally `ANTHROPIC_API_KEY`) in a
+`.env` file next to `FranchiseRater.exe`, or set them as environment variables.
+Without `TMDB_TOKEN` the app still runs but search returns "TMDB is not
+configured".
+
+To publish a release, push a tag:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The `release` workflow builds the executable on `windows-latest` and attaches
+`FranchiseRater-windows.zip` to the GitHub release automatically.
+
 ## Known limitations
 
 - Letterboxd links are best-effort title slugs. Letterboxd disambiguates

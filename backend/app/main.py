@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import logging
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,6 +18,25 @@ from .verdict import VerdictError, VerdictService
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
+
+
+def _frontend_dist() -> Path | None:
+    """Locate the built frontend, whether running from source or a PyInstaller bundle."""
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        meipass = Path(getattr(sys, "_MEIPASS", ""))
+        candidates += [meipass / "frontend_dist", meipass / "static"]
+    here = Path(__file__).resolve().parent
+    candidates += [
+        here.parent / "frontend" / "dist",
+        here.parent / "static",
+        Path.cwd() / "frontend" / "dist",
+        Path.cwd() / "static",
+    ]
+    for candidate in candidates:
+        if (candidate / "index.html").is_file():
+            return candidate
+    return None
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -83,9 +104,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "cache": getattr(cache, "name", "none"),
         }
 
-    @app.get("/", include_in_schema=False)
-    async def root() -> dict:
-        return {"name": "Franchise Rater API", "docs": "/docs", "health": "/api/health"}
+    static_dir = _frontend_dist()
+
+    if static_dir is not None:
+        from fastapi.staticfiles import StaticFiles
+
+        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+        logger.info("Serving frontend from %s", static_dir)
+    else:
+
+        @app.get("/", include_in_schema=False)
+        async def root() -> dict:
+            return {"name": "Franchise Rater API", "docs": "/docs", "health": "/api/health"}
 
     return app
 

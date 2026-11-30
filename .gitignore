@@ -35,6 +35,10 @@ Thumbs.db
 *.pem
 *.zip
 
+# PyInstaller build output
+/build/
+/dist/
+
 # Unrelated projects living in this workspace
 /Folio/
 /GachaTracker/
