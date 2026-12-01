@@ -32,6 +32,34 @@ except Exception:  # noqa: BLE001 - env loading must never block startup
 # Defaults that make sense for a local desktop app.
 os.environ.setdefault("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
 
+_missing_token = False
+
+
+def _ensure_env_file() -> None:
+    global _missing_token
+    env_path = BASE_DIR / ".env"
+    if not env_path.exists():
+        try:
+            env_path.write_text(
+                "# TMDB v4 read access token (starts with eyJ...). Never commit the real value.\n"
+                "TMDB_TOKEN=\n\n"
+                "# Comma-separated browser origins allowed to call the API\n"
+                "ALLOWED_ORIGINS=http://localhost:8000,http://127.0.0.1:8000\n",
+                encoding="utf-8",
+            )
+        except Exception:  # noqa: BLE001
+            pass
+    # Re-read in case we just created it.
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(env_path, override=False)
+    except Exception:  # noqa: BLE001
+        pass
+    from app.config import Settings
+
+    _missing_token = not Settings.from_env().tmdb_token
+
 
 def _free_port(preferred: int = 8000) -> int:
     for port in range(preferred, preferred + 20):
@@ -52,7 +80,7 @@ def _show_console_requested() -> bool:
 
 
 def _hide_console() -> None:
-    if _show_console_requested() or sys.platform != "win32":
+    if _show_console_requested() or _missing_token or sys.platform != "win32":
         return
     try:
         hwnd = ctypes.windll.kernel32.GetConsoleWindow()
@@ -63,6 +91,8 @@ def _hide_console() -> None:
 
 
 def main() -> None:
+    _ensure_env_file()
+
     import uvicorn
 
     from app.config import Settings
@@ -78,9 +108,16 @@ def main() -> None:
     print("Keep this window open while you use the app. Press Ctrl+C to stop.")
     if not settings.tmdb_token:
         print()
-        print("WARNING: TMDB_TOKEN is not set. Create a .env file next to this")
-        print("executable containing TMDB_TOKEN=<your v4 read access token> and")
-        print("restart. See README for details.")
+        print("=" * 60)
+        print("TMDB_TOKEN is not set.")
+        print(f"A .env file has been created at: {BASE_DIR / '.env'}")
+        print("Open it, paste your TMDB v4 read access token, save, and restart.")
+        print("Get a free token: https://www.themoviedb.org/settings/api")
+        print("=" * 60)
+        try:
+            os.startfile(BASE_DIR / ".env")
+        except Exception:  # noqa: BLE001
+            pass
 
     def _open_browser() -> None:
         # Wait until uvicorn is actually accepting connections before opening
