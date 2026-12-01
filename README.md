@@ -212,3 +212,6 @@ The motion probe reports zero errors on the landing and results pages.
 - `release` workflow builds the Windows executable on `v*` tags.
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the changes in this maintenance pass and validation notes.
+
+## API Access
+eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2NWVhM2ZjNDBkMTkyNTYyOTU2YTc2NzcwMmNjMTA5MSIsIm5iZiI6MTc5NjAwOTkwMS44MDE5OTk4LCJzdWIiOiI2YjBjZWZhZGQwNzRmOTI1MjJkYjhiNWMiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.WqQjSDw5gUvZM6auHyDAtyJAv-8IvlGdS-ATZiMcsoA
