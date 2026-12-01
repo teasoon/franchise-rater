@@ -64,7 +64,17 @@ def main() -> None:
         print("restart. See README for details.")
 
     def _open_browser() -> None:
-        time.sleep(2.0)
+        # Wait until uvicorn is actually accepting connections before opening
+        # the browser, otherwise the user sees a "connection refused" page.
+        deadline = time.monotonic() + 60.0
+        while time.monotonic() < deadline:
+            try:
+                with socket.create_connection((host, port), timeout=0.5):
+                    break
+            except OSError:
+                time.sleep(0.5)
+        else:
+            return
         webbrowser.open(f"http://{host}:{port}")
 
     threading.Thread(target=_open_browser, daemon=True).start()

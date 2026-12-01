@@ -8,22 +8,11 @@ from pathlib import Path
 from statistics import mean, pstdev
 from typing import Any
 
-import numpy as np
-from sklearn.cluster import KMeans
-from sklearn.ensemble import GradientBoostingRegressor, IsolationForest, RandomForestRegressor
-from sklearn.impute import SimpleImputer
-from sklearn.model_selection import GroupShuffleSplit
-import joblib
-from sklearn.linear_model import Ridge
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.inspection import permutation_importance
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-
 FEATURES = ["prior_mean", "prior_weighted", "prior_slope", "prior_volatility", "prior_count", "prior_votes_log", "mean_runtime", "release_gap"]
 
 
 def _slope(values: list[float]) -> float:
+    import numpy as np
     if len(values) < 2:
         return 0.0
     x = np.arange(len(values), dtype=float)
@@ -31,6 +20,7 @@ def _slope(values: list[float]) -> float:
 
 
 def _features(prior: list[dict[str, Any]], next_year: int | None = None) -> list[float]:
+    import numpy as np
     ratings = [float(e["rating"]) for e in prior if e.get("rating") is not None]
     votes = [max(0, int(e.get("vote_count") or 0)) for e in prior if e.get("rating") is not None]
     weighted = sum(r * v for r, v in zip(ratings, votes)) / sum(votes) if sum(votes) else (mean(ratings) if ratings else 0)
@@ -58,6 +48,7 @@ class AnalyticsStore:
         self.model_file = self.path.with_name("rating_model.joblib")
         if self.model_file.exists():
             try:
+                import joblib
                 saved = joblib.load(self.model_file)
                 self.model = saved.get("model")
                 self.model_name = saved.get("model_name")
@@ -107,6 +98,17 @@ class AnalyticsStore:
         return list(latest.values())
 
     def train(self) -> dict[str, Any]:
+        import joblib
+        import numpy as np
+        from sklearn.cluster import KMeans
+        from sklearn.ensemble import GradientBoostingRegressor, IsolationForest, RandomForestRegressor
+        from sklearn.impute import SimpleImputer
+        from sklearn.inspection import permutation_importance
+        from sklearn.linear_model import Ridge
+        from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+        from sklearn.model_selection import GroupShuffleSplit
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
         X: list[list[float]] = []
         y: list[float] = []
         groups: list[str] = []
@@ -153,6 +155,10 @@ class AnalyticsStore:
         return {"trained": True, "model": name, "training_rows": len(y), "metrics": self.metrics, "feature_importance": self.feature_importance, "validation": "franchise-grouped holdout; rolling-origin features"}
 
     def analyze(self, franchise: dict[str, Any]) -> dict[str, Any]:
+        import numpy as np
+        from sklearn.cluster import KMeans
+        from sklearn.ensemble import IsolationForest
+        from sklearn.preprocessing import StandardScaler
         entries = sorted(franchise.get("entries", []), key=lambda e: (e.get("year") or 9999, e.get("id") or 0))
         rated = [e for e in entries if e.get("rating") is not None]
         ratings = [float(e["rating"]) for e in rated]
@@ -205,7 +211,9 @@ class AnalyticsStore:
         return [mean(values) if values else 0.0, pstdev(values) if len(values) > 1 else 0.0, _slope(values), float(len(values))]
 
     @staticmethod
-    def _cluster_label(centroid: np.ndarray) -> str:
+    def _cluster_label(centroid: Any) -> str:
+        import numpy as np
+        _ = np
         average, volatility, slope, _count = [float(v) for v in centroid]
         if average >= 7.5 and volatility < 1.2:
             return "Consistently high-rated"
@@ -220,6 +228,9 @@ class AnalyticsStore:
         return "Mixed / stable franchise"
 
     def clusters(self) -> dict[str, Any]:
+        import numpy as np
+        from sklearn.cluster import KMeans
+        from sklearn.preprocessing import StandardScaler
         datasets = self.datasets()
         usable = [item for item in datasets if len([e for e in item.get("entries", []) if e.get("rating") is not None]) >= 2]
         if len(usable) < 3:
