@@ -1,10 +1,6 @@
 # Franchise Rater
 
-TMDB data, stats, and charts for movie franchises and TV shows. Search a title,
-see the weighted rating, total runtime, trend, and a runtime × rating scatter
-plot, then compare two franchises side by side. Filter and sort the entry ledger, export
-the visible rows to CSV, and use browser back/forward to revisit recent searches.
-Runs as a web app or as a self-contained Windows executable.
+TMDB data franchise stats + runtime/rating chart
 
 ## Stack
 
