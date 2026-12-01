@@ -215,3 +215,60 @@ See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the changes in this maintenance pass 
 
 ## API Access
 eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2NWVhM2ZjNDBkMTkyNTYyOTU2YTc2NzcwMmNjMTA5MSIsIm5iZiI6MTc5NjAwOTkwMS44MDE5OTk4LCJzdWIiOiI2YjBjZWZhZGQwNzRmOTI1MjJkYjhiNWMiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.WqQjSDw5gUvZM6auHyDAtyJAv-8IvlGdS-ATZiMcsoA
+
+## How the stats are computed
+
+All values are derived from TMDB data in `backend/app/stats.py`. Nothing is
+estimated or model-generated.
+
+### Ratings
+
+Entries are sorted by release year first. Only entries with a rating > 0 count as
+`rated`.
+
+- **Unweighted average** = `Σ rating / len(rated)`
+- **Total votes** = `Σ vote_count` (clamped to ≥ 0)
+- **Weighted average** = `Σ (rating × vote_count) / total_votes`  
+  (falls back to the unweighted average when total votes = 0)
+- **Best entry** = the rated entry with the highest `(rating, vote_count)`
+- **Worst entry** = the rated entry with the lowest `(rating, -vote_count)`
+
+### Runtime
+
+- **Total runtime (minutes)** = `Σ runtime` over all entries with runtime > 0
+- **Total runtime (hours)** = `minutes / 60`
+- **Rating per hour** = `weighted_average / hours` (only when both exist and hours > 0)
+
+### Trend
+
+A least-squares line is fit to `(release_order_index, rating)` over the rated
+entries:
+
+slope = (n·Σxy − Σx·Σy) / (n·Σx² − (Σx)²)
+
+With `TREND_FLAT_BAND = 0.05`:
+
+- slope > +0.05 → **Improving**
+- slope < −0.05 → **Declining**
+- otherwise → **Flat**
+
+## How the AI engine builds features
+
+The predictive layer (`backend/app/ai/engine.py`) uses rolling-origin examples: for
+each entry, only entries released before it are used as inputs, so no future data
+leaks into a prediction.
+
+| Feature | Meaning |
+|---|---|
+| `prior_mean` | Mean rating of prior rated entries |
+| `prior_weighted` | Vote-weighted mean of prior entries |
+| `prior_slope` | Trend slope of prior ratings |
+| `prior_volatility` | Population std dev of prior ratings (0 if fewer than 2) |
+| `prior_count` | Number of prior rated entries |
+| `prior_votes_log` | `log1p(Σ prior votes)` |
+| `mean_runtime` | Mean runtime of prior entries with runtime data |
+| `release_gap` | Years since the previous entry (or median interval, else 0) |
+
+Validation is grouped by franchise so siblings never appear in both train and test.
+Forecasts are exploratory: TMDB exposes current aggregate ratings, not historical
+snapshots.
