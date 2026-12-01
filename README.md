@@ -114,6 +114,30 @@ To build a useful training corpus, open several franchises in the app and select
 
 **Interpretation and data limitations:** TMDB exposes current aggregate ratings, not historical rating snapshots. The rolling-origin design prevents later entries in a franchise from being used as features for earlier targets, but it cannot reconstruct what earlier TMDB vote averages were at each historical release date. Treat retrospective metrics and forecasts as exploratory. A forecast is not a guarantee of audience reception.
 
+## Running the web app locally
+
+GitHub stores the source code; it does not host a running instance of the app.
+To use the web app on your own machine:
+
+```powershell
+# Backend (from the repo root):
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env   # then put your TMDB_TOKEN in .env
+python -m uvicorn app.main:app --reload
+# API + built frontend: http://127.0.0.1:8000
+
+# Frontend dev server (optional, in a second terminal):
+cd frontend
+npm install
+npm run dev            # http://localhost:5173, proxies /api to the backend
+```
+
+For a no-Python, no-build experience, use the Windows executable
+(`dist\FranchiseRater\FranchiseRater.exe`) instead.
+
 ## Building a Windows executable
 
 The repo ships a PyInstaller spec so you can produce a single-folder Windows
@@ -122,8 +146,11 @@ need to double-click `FranchiseRater.exe`; it starts a local server on
 `127.0.0.1` and opens the browser.
 
 ```powershell
-# From the repo root, in PowerShell:
-.\scripts\build_windows.ps1
+# From the repo root, in PowerShell. If script execution is disabled on your
+# machine (the default on many Windows installs), use one of these instead:
+.\scripts\build_windows.ps1                 # works only if scripts are allowed
+powershell -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
+# Or simply double-click build.bat in the repo root.
 # Output: dist\FranchiseRater\FranchiseRater.exe
 ```
 
