@@ -141,10 +141,10 @@ async def _tv_franchise(tmdb: TMDBClient, tv_id: int) -> FranchiseResponse:
         s
         for s in (root.get("seasons") or [])
         if isinstance(s, dict)
-        and int(s.get("season_number") or 0) > 0
-        and int(s.get("episode_count") or 0) > 0
+        and _safe_int(s.get("season_number")) > 0
+        and _safe_int(s.get("episode_count")) > 0
     ]
-    seasons.sort(key=lambda s: int(s.get("season_number") or 0))
+    seasons.sort(key=lambda s: _safe_int(s.get("season_number")))
     seasons = seasons[:MAX_ENTRIES]
 
     semaphore = asyncio.Semaphore(DETAIL_CONCURRENCY)
@@ -152,7 +152,7 @@ async def _tv_franchise(tmdb: TMDBClient, tv_id: int) -> FranchiseResponse:
     async def load(season: dict) -> tuple[dict, dict | None]:
         async with semaphore:
             try:
-                return season, await tmdb.season(tv_id, int(season["season_number"]))
+                return season, await tmdb.season(tv_id, _safe_int(season.get("season_number")))
             except (TMDBError, KeyError, TypeError, ValueError):
                 return season, None
 
@@ -183,7 +183,7 @@ def _season_entry(
     detail: dict | None,
     fallback_runtime: int | None,
 ) -> Entry:
-    number = int(season.get("season_number") or 0)
+    number = _safe_int(season.get("season_number"))
     source = detail or {}
     episodes = source.get("episodes") or []
     runtimes = [
@@ -194,17 +194,17 @@ def _season_entry(
     if runtimes:
         runtime: int | None = sum(runtimes)
     else:
-        episode_count = int(season.get("episode_count") or 0)
+        episode_count = _safe_int(season.get("episode_count"))
         runtime = episode_count * fallback_runtime if fallback_runtime and episode_count else None
 
-    episode_count = len(episodes) or int(season.get("episode_count") or 0) or None
+    episode_count = len(episodes) or _safe_int(season.get("episode_count")) or None
     raw_id = source.get("id") or season.get("id") or (tv_id * 100 + number)
     episode_votes = sum(
         max(0, _safe_int(ep.get("vote_count"))) for ep in episodes if isinstance(ep, dict)
     )
 
     return Entry(
-        id=int(raw_id),
+        id=_safe_int(raw_id, tv_id * 100 + number),
         title=str(season.get("name") or f"Season {number}"),
         year=year_from(source.get("air_date") or season.get("air_date")),
         rating=rating_or_none(source.get("vote_average") or season.get("vote_average")),

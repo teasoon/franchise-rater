@@ -11,6 +11,13 @@ router = APIRouter(prefix="/api", tags=["search"])
 MAX_RESULTS = 20
 
 
+def _safe_int(value: object, default: int = 0) -> int:
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 @router.get("/search", response_model=SearchResponse)
 async def search(
     response: Response,
@@ -49,7 +56,7 @@ async def search(
                 year=year_from(item.get("release_date") or item.get("first_air_date")),
                 poster_url=poster_url(item.get("poster_path")),
                 rating=rating_or_none(item.get("vote_average")),
-                vote_count=int(item.get("vote_count") or 0),
+                vote_count=max(0, _safe_int(item.get("vote_count"))),
             )
         )
 

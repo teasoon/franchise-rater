@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import logging.handlers
 import os
 import sys
 import uuid
@@ -39,6 +40,37 @@ for _handler in logging.root.handlers:
     _handler.setFormatter(JsonFormatter())
 
 
+def _log_dir() -> Path:
+    configured = os.getenv("FRANCHISE_RATER_LOG_DIR", "").strip()
+    if configured:
+        return Path(configured).expanduser()
+    if getattr(sys, "frozen", False):
+        return Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "FranchiseRater" / "logs"
+    return Path(__file__).resolve().parents[1] / "logs"
+
+
+LOG_FILE: Path | None = None
+
+
+def _configure_file_logging() -> None:
+    """Persist logs so a crash in the packaged app can be diagnosed later."""
+    global LOG_FILE
+    if LOG_FILE is not None:
+        return
+    try:
+        directory = _log_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / "franchise-rater.log"
+        handler = logging.handlers.RotatingFileHandler(
+            path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        )
+        handler.setFormatter(JsonFormatter())
+        logging.root.addHandler(handler)
+        LOG_FILE = path
+    except Exception:  # noqa: BLE001 - logging must never block startup
+        LOG_FILE = None
+
+
 def _frontend_dist() -> Path | None:
     """Locate the built frontend, whether running from source or a PyInstaller bundle."""
     candidates: list[Path] = []
@@ -63,6 +95,7 @@ def _frontend_dist() -> Path | None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    _configure_file_logging()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -96,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def security_and_request_id(request: Request, call_next):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -107,6 +141,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "font-src 'self' https://fonts.gstatic.com data:; "
             "script-src 'self'; connect-src 'self' https://api.themoviedb.org"
         )
+        if response.status_code >= 500:
+            logger.warning(
+                "%s %s failed with %s (request %s)",
+                request.method,
+                request.url.path,
+                response.status_code,
+                request_id,
+            )
         return response
 
     from .ai.engine import AnalyticsStore
@@ -131,17 +173,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"detail": exc.message}, status_code=exc.status_code)
 
     @app.exception_handler(Exception)
-    async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
+    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+        ref = getattr(request.state, "request_id", None)
         logger.exception("Unhandled error: %s", type(exc).__name__)
-        return JSONResponse({"detail": "Internal server error"}, status_code=500)
+        detail = f"Internal server error ({type(exc).__name__}: {exc})"
+        if ref:
+            detail += f" [ref {ref}]"
+        return JSONResponse(
+            {"detail": detail, "request_id": ref, "log": str(LOG_FILE) if LOG_FILE else None},
+            status_code=500,
+        )
 
     @app.get("/api/health", tags=["meta"])
     async def health(request: Request) -> dict:
         cache = getattr(request.app.state, "cache", None)
         return {
+            "app": "franchise-rater",
             "status": "ok",
             "tmdb_configured": bool(settings.tmdb_token),
             "cache": getattr(cache, "name", "none"),
+            "log": str(LOG_FILE) if LOG_FILE else None,
         }
 
     static_dir = _frontend_dist()

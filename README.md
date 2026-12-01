@@ -169,6 +169,35 @@ git push origin v1.0.0
 The `release` workflow builds the executable on `windows-latest` and attaches
 `FranchiseRater-windows.zip` to the GitHub release automatically.
 
+## Troubleshooting
+
+**"Request failed (500)" / "Internal server error"**
+
+Error messages now include the exception type and a short request reference, and
+the full traceback is written to a log file:
+
+- Windows build: `%LOCALAPPDATA%\FranchiseRater\logs\franchise-rater.log`
+- Running from source: `backend\logs\franchise-rater.log`
+
+**The app opens on port 8001 instead of 8000**
+
+Something else (usually a leftover `python`/`uvicorn` from an earlier run) is
+holding port 8000. If it is another Franchise Rater, the new launch just opens
+it instead of starting a second copy. To clear stale servers:
+
+```powershell
+Get-Process FranchiseRater,python -ErrorAction SilentlyContinue | Stop-Process -Force
+```
+
+The frontend dev server (`npm run dev`) always proxies to port 8000, so make
+sure no old backend is still sitting there.
+
+**Search says "TMDB is not configured"**
+
+There is no `TMDB_TOKEN`. Create `.env` next to the executable (or in `backend\`
+when running from source) containing `TMDB_TOKEN=<v4 read access token>` and
+restart.
+
 ## Cost and safety controls
 
 - CORS allowlist (no wildcard origins).
@@ -213,5 +242,15 @@ The motion probe reports zero errors on the landing and results pages.
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the changes in this maintenance pass and validation notes.
 
-## API Access
-eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI2NWVhM2ZjNDBkMTkyNTYyOTU2YTc2NzcwMmNjMTA5MSIsIm5iZiI6MTc5NjAwOTkwMS44MDE5OTk4LCJzdWIiOiI2YjBjZWZhZGQwNzRmOTI1MjJkYjhiNWMiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.WqQjSDw5gUvZM6auHyDAtyJAv-8IvlGdS-ATZiMcsoA
+## API access
+
+This app needs a free TMDB **API Read Access Token** (the long `eyJ…` value,
+not the short v3 key). Get one at
+https://www.themoviedb.org/settings/api and put it in `.env`:
+
+```
+TMDB_TOKEN=your_token_here
+```
+
+Never commit the real token. If a token was ever committed or shared, revoke it
+on the TMDB site and generate a new one.

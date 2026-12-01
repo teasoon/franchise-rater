@@ -74,6 +74,47 @@ def _free_port(preferred: int = 8000) -> int:
     raise RuntimeError("No free port found in range 8000-8019")
 
 
+def _running_instance(port: int) -> bool:
+    """True when a Franchise Rater server (not just any process) owns this port."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.25):
+            pass
+    except OSError:
+        return False
+    try:
+        import json
+        import urllib.request
+
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as response:
+            data = json.load(response)
+        return isinstance(data, dict) and data.get("app") == "franchise-rater"
+    except Exception:  # noqa: BLE001 - any failure means "not us"
+        return False
+
+
+def _port_in_use(port: int) -> bool:
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.25):
+            return True
+    except OSError:
+        return False
+
+
+def _open(url: str) -> bool:
+    try:
+        if webbrowser.open(url):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    if hasattr(os, "startfile"):
+        try:
+            os.startfile(url)  # type: ignore[attr-defined]
+            return True
+        except Exception:  # noqa: BLE001
+            pass
+    return False
+
+
 def _show_console_requested() -> bool:
     if os.environ.get("FRANCHISE_RATER_SHOW_CONSOLE", "").strip().lower() in {"1", "true", "yes", "on"}:
         return True
@@ -92,21 +133,43 @@ def _hide_console() -> None:
 
 
 def main() -> None:
+    global _opened_browser
     _ensure_env_file()
+
+    # If this app is already running, just show it instead of starting a second
+    # copy (two copies fight over the same local analytics database).
+    for candidate in range(8000, 8020):
+        if _running_instance(candidate):
+            url = f"http://127.0.0.1:{candidate}"
+            print(f"Franchise Rater is already running at {url}. Opening it…")
+            if not _open(url):
+                print(f"Open this URL manually: {url}")
+                return
+            _opened_browser = True
+            time.sleep(1.0)
+            _hide_console()
+            return
 
     import uvicorn
 
+    from app import main as app_main
     from app.config import Settings
-    from app.main import create_app
 
     settings = Settings.from_env()
-    app = create_app(settings)
+    app = app_main.create_app(settings)
 
     host = "127.0.0.1"
     port = _free_port()
+    if _port_in_use(8000) and port != 8000:
+        print(
+            f"Port 8000 is already in use by another program; using {port} instead. "
+            "The browser will open the correct address automatically."
+        )
 
     print(f"Franchise Rater is starting on http://{host}:{port}")
     print("Keep this window open while you use the app. Press Ctrl+C to stop.")
+    if app_main.LOG_FILE:
+        print(f"Diagnostic log: {app_main.LOG_FILE}")
     if not settings.tmdb_token:
         print()
         print("=" * 60)
@@ -140,18 +203,7 @@ def main() -> None:
             return
         print("\rFranchise Rater is ready. Opening your browser…        ")
         url = f"http://{host}:{port}"
-        opened = False
-        try:
-            webbrowser.open(url)
-            opened = True
-        except Exception:  # noqa: BLE001
-            opened = False
-        if not opened:
-            try:
-                os.startfile(url)
-                opened = True
-            except Exception:  # noqa: BLE001
-                opened = False
+        opened = _open(url)
         if not opened:
             print()
             print(f"Could not open a browser automatically. Open this URL manually: {url}")

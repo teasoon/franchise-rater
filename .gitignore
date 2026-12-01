@@ -47,3 +47,8 @@ Thumbs.db
 backend/data/*.sqlite3
 backend/data/*.joblib
 backend/data/*.joblib.tmp
+backend/data/*.corrupt-*
+
+# Runtime logs
+backend/logs/
+logs/

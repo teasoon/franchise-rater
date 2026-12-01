@@ -13,13 +13,15 @@ async function request(path, { signal, ...options } = {}) {
   }
 
   if (!response.ok) {
+    const ref = response.headers.get('X-Request-ID')
     let detail = `Request failed (${response.status})`
     try {
       const data = await response.json()
       if (typeof data?.detail === 'string') detail = data.detail
       else if (Array.isArray(data?.detail)) detail = 'Invalid request.'
+      else if (data?.request_id) detail += ` [ref ${data.request_id}]`
     } catch {
-      /* non-JSON error body */
+      if (ref) detail += ` [ref ${ref}]`
     }
     throw new Error(detail)
   }

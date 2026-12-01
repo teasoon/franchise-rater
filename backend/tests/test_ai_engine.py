@@ -118,3 +118,37 @@ def test_ai_mutation_endpoints_can_be_protected_by_admin_token(tmp_path, monkeyp
         allowed = client.post("/api/ai/train", headers={"X-AI-Admin-Token": "secret"})
     assert allowed.status_code == 200
     assert allowed.json()["trained"] is False
+
+
+class _BrokenModel:
+    def predict(self, _values):
+        raise ValueError("incompatible model")
+
+
+def test_stale_saved_model_falls_back_to_trend_baseline(tmp_path):
+    store = AnalyticsStore(tmp_path / "analytics.sqlite3")
+    store.capture(_franchise(1, [7.0, 7.2, 7.4]))
+    store.model = _BrokenModel()
+    store.model_name = "legacy model"
+    result = store.analyze(_franchise(1, [7.0, 7.2, 7.4]))
+    assert result["prediction"]["method"] == "local linear trend baseline"
+    assert any("saved model" in note.lower() for note in result["notes"])
+
+
+def test_malformed_captured_payload_is_skipped(tmp_path):
+    store = AnalyticsStore(tmp_path / "analytics.sqlite3")
+    with store._connect() as db:
+        db.execute(
+            "INSERT INTO franchise_snapshots(media_type,tmdb_id,title,payload) VALUES(?,?,?,?)",
+            ("movie", 999, "Broken", "{not valid json"),
+        )
+    assert store.datasets() == []
+    assert store.status()["captured_franchises"] == 0
+
+
+def test_corrupt_database_is_quarantined_and_recreated(tmp_path):
+    db_path = tmp_path / "analytics.sqlite3"
+    db_path.write_bytes(b"this is not a sqlite database")
+    store = AnalyticsStore(db_path)
+    assert store.status()["captured_franchises"] == 0
+    assert list(tmp_path.glob("analytics.sqlite3.corrupt-*"))

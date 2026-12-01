@@ -15,7 +15,7 @@ export default function AIInsights({ franchise }) {
   async function refresh(signal) {
     setError('')
     try { setAnalysis(await getAIAnalysis(franchise.media_type, franchise.id, signal)) }
-    catch (err) { if (err.name !== 'AbortError') setError(err.message) }
+    catch (err) { if (err.name !== 'AbortError') setError(`Insights unavailable: ${err.message}`) }
   }
 
   useEffect(() => {
@@ -47,6 +47,7 @@ export default function AIInsights({ franchise }) {
         <span className="ai-status">{analysis?.model?.trained ? 'MODEL TRAINED' : 'BASELINE MODE'}</span>
       </div>
       {error && <p className="inline-error">{error}</p>}
+      {!analysis && error && <p className="muted">The rest of the page still works — only the predictive panel failed to load.</p>}
       {analysis ? <>
         <div className="ai-metrics">
           <Metric label="Predicted next rating" value={analysis.prediction?.predicted_rating} suffix=" / 10" />
@@ -63,7 +64,15 @@ export default function AIInsights({ franchise }) {
         {analysis.anomalies.length > 0 && <div className="ai-anomalies"><span className="ai-kicker">Potential outliers</span>{analysis.anomalies.map(item => <div key={item.id}><strong>{item.title}</strong><span>{item.rating}/10 · {item.deviation > 0 ? '+' : ''}{item.deviation} vs franchise mean</span></div>)}</div>}
         {analysis.model?.feature_importance?.length > 0 && <div className="ai-importance"><span className="ai-kicker">Most influential features (permutation importance)</span>{analysis.model.feature_importance.slice(0, 4).map(item => <div key={item.feature}><span>{item.feature.replaceAll('_', ' ')}</span><strong>{item.importance}</strong></div>)}</div>}
       <p className="ai-method">{analysis.methodology}</p>
-      </> : <p className="muted">Loading analytical results…</p>}
+      {analysis.notes?.length > 0 && (
+        <div className="ai-anomalies">
+          <span className="ai-kicker">Notes</span>
+          {analysis.notes.map((note) => (
+            <div key={note}><span>{note}</span></div>
+          ))}
+        </div>
+      )}
+      </> : !error && <p className="muted">Loading analytical results…</p>}
       <div className="ai-admin">
         <label htmlFor="ai-admin-token">Admin token <span>(only needed if configured by the server)</span></label>
         <input id="ai-admin-token" type="password" autoComplete="off" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} placeholder="Optional local / deployment token" />
