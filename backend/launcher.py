@@ -33,6 +33,7 @@ except Exception:  # noqa: BLE001 - env loading must never block startup
 os.environ.setdefault("ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
 
 _missing_token = False
+_opened_browser = False
 
 
 def _ensure_env_file() -> None:
@@ -80,7 +81,7 @@ def _show_console_requested() -> bool:
 
 
 def _hide_console() -> None:
-    if _show_console_requested() or _missing_token or sys.platform != "win32":
+    if _show_console_requested() or _missing_token or not _opened_browser or sys.platform != "win32":
         return
     try:
         hwnd = ctypes.windll.kernel32.GetConsoleWindow()
@@ -138,7 +139,25 @@ def main() -> None:
             print("\rFranchise Rater did not start within 60 seconds. Check the errors above.")
             return
         print("\rFranchise Rater is ready. Opening your browser…        ")
-        webbrowser.open(f"http://{host}:{port}")
+        url = f"http://{host}:{port}"
+        opened = False
+        try:
+            webbrowser.open(url)
+            opened = True
+        except Exception:  # noqa: BLE001
+            opened = False
+        if not opened:
+            try:
+                os.startfile(url)
+                opened = True
+            except Exception:  # noqa: BLE001
+                opened = False
+        if not opened:
+            print()
+            print(f"Could not open a browser automatically. Open this URL manually: {url}")
+        else:
+            global _opened_browser
+            _opened_browser = True
         time.sleep(1.0)
         _hide_console()
 
