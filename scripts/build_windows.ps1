@@ -10,24 +10,27 @@ $root = Split-Path -Parent $PSScriptRoot
 $venvPython = Join-Path $root "backend\.venv\Scripts\python.exe"
 if (-not (Test-Path $venvPython)) {
     Write-Host "Creating virtual environment..."
-    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-    if (-not $pythonCmd) { $pythonCmd = Get-Command py -ErrorAction SilentlyContinue }
-    if (-not $pythonCmd) { throw "Python 3.13+ is required but was not found on PATH." }
-    if ($pythonCmd.Name -eq "py") {
-        & py -3.13 -m venv (Join-Path $root "backend\.venv")
-    } else {
+    $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    $pythonExe = Get-Command python -ErrorAction SilentlyContinue
+    if ($pyLauncher) {
+        & py -3 -m venv (Join-Path $root "backend\.venv")
+    } elseif ($pythonExe) {
         & python -m venv (Join-Path $root "backend\.venv")
+    } else {
+        throw "Python 3.10+ is required but was not found on PATH. Install Python from https://www.python.org/downloads/ and tick 'Add python.exe to PATH', then re-run."
+    }
+    if (-not (Test-Path $venvPython)) {
+        throw "Virtual environment creation failed: $venvPython was not created. Check the output above."
     }
 }
 
-# Install backend dependencies if PyInstaller or the app deps are missing.
+# Install backend dependencies (idempotent; fast if already satisfied).
+Write-Host "Installing backend dependencies (including PyInstaller)..."
+& $venvPython -m pip install --upgrade pip
+& $venvPython -m pip install -r (Join-Path $root "backend\requirements.txt")
+& $venvPython -m pip install pyinstaller
+
 $pyinstaller = Join-Path $root "backend\.venv\Scripts\pyinstaller.exe"
-if (-not (Test-Path $pyinstaller)) {
-    Write-Host "Installing backend dependencies (including PyInstaller)..."
-    & $venvPython -m pip install --upgrade pip
-    & $venvPython -m pip install -r (Join-Path $root "backend\requirements.txt")
-    & $venvPython -m pip install pyinstaller
-}
 if (-not (Test-Path $pyinstaller)) {
     throw "PyInstaller still not found after install. Check the output above."
 }
