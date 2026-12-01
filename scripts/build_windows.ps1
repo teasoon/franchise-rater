@@ -35,11 +35,23 @@ if (-not (Test-Path $pyinstaller)) {
     throw "PyInstaller still not found after install. Check the output above."
 }
 
+# Build frontend if needed.
 Push-Location "$root\frontend"
-if (-not (Test-Path "node_modules")) {
-    npm.cmd ci
+if (Test-Path "dist\index.html") {
+    Write-Host "Using existing frontend/dist build."
+} else {
+    $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if (-not $npm) { $npm = Get-Command npm -ErrorAction SilentlyContinue }
+    if (-not $npm) {
+        Pop-Location
+        throw "Node.js/npm was not found on PATH. Install Node.js 22 LTS from https://nodejs.org (tick 'Add to PATH'), restart your terminal, and re-run. Or download a pre-built release instead of building from source."
+    }
+    $npmCmd = $npm.Source
+    if (-not (Test-Path "node_modules")) {
+        & $npmCmd ci
+    }
+    & $npmCmd run build
 }
-npm.cmd run build
 Pop-Location
 
 Push-Location $root
