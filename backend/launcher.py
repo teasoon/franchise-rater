@@ -13,6 +13,8 @@ import sys
 import threading
 import time
 import webbrowser
+import ctypes
+import itertools
 from pathlib import Path
 
 # Make the backend package importable when running as a script.
@@ -43,6 +45,23 @@ def _free_port(preferred: int = 8000) -> int:
     raise RuntimeError("No free port found in range 8000-8019")
 
 
+def _show_console_requested() -> bool:
+    if os.environ.get("FRANCHISE_RATER_SHOW_CONSOLE", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return True
+    return "--show-console" in sys.argv
+
+
+def _hide_console() -> None:
+    if _show_console_requested() or sys.platform != "win32":
+        return
+    try:
+        hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd:
+            ctypes.windll.user32.ShowWindow(hwnd, 0)  # SW_HIDE
+    except Exception:  # noqa: BLE001 - console hiding is best-effort
+        pass
+
+
 def main() -> None:
     import uvicorn
 
@@ -66,16 +85,25 @@ def main() -> None:
     def _open_browser() -> None:
         # Wait until uvicorn is actually accepting connections before opening
         # the browser, otherwise the user sees a "connection refused" page.
+        frames = itertools.cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
         deadline = time.monotonic() + 60.0
+        ready = False
         while time.monotonic() < deadline:
             try:
                 with socket.create_connection((host, port), timeout=0.5):
+                    ready = True
                     break
             except OSError:
-                time.sleep(0.5)
-        else:
+                pass
+            print(f"\rStarting Franchise Rater… {next(frames)}", end="", flush=True)
+            time.sleep(0.5)
+        if not ready:
+            print("\rFranchise Rater did not start within 60 seconds. Check the errors above.")
             return
+        print("\rFranchise Rater is ready. Opening your browser…        ")
         webbrowser.open(f"http://{host}:{port}")
+        time.sleep(1.0)
+        _hide_console()
 
     threading.Thread(target=_open_browser, daemon=True).start()
 
