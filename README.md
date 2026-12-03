@@ -5,6 +5,8 @@ plot, then compare two franchises side by side. Filter and sort the entry ledger
 the visible rows to CSV, and use browser back/forward to revisit recent searches.
 Runs as a web app or as a self-contained Windows executable.
 
+**Live demo:** <https://franchise-rater.onrender.com> (free hosting: the first load after a quiet period can take about a minute while the server wakes up).
+
 ## Stack
 
 - **Backend:** Python 3.13, FastAPI, httpx, pydantic, NumPy, scikit-learn
@@ -136,6 +138,26 @@ npm run dev            # http://localhost:5173, proxies /api to the backend
 
 For a no-Python, no-build experience, use the Windows executable
 (`dist\FranchiseRater\FranchiseRater.exe`) instead.
+
+## Deploying to Render
+
+The live demo runs on [Render](https://render.com) as a single Python web service. FastAPI serves the API and the built React frontend from `frontend/dist`.
+
+| Setting | Value |
+|---|---|
+| Runtime | Python |
+| Build command | `cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt` |
+| Start command | `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| `PYTHON_VERSION` | `3.13.0` |
+| `TMDB_TOKEN` | your TMDB v4 read token (set as a secret in the Render dashboard) |
+| `AI_ADMIN_TOKEN` | a long random secret; protects the capture and train endpoints |
+| `ALLOWED_ORIGINS` | `https://franchise-rater.onrender.com` |
+
+Notes for the free tier:
+
+- **Cold starts:** the service sleeps after about 15 minutes without traffic. The next request wakes it up, which takes about a minute.
+- **Temporary storage:** the disk is wiped on every restart or redeploy, so captured franchises (`analytics.sqlite3`) and the trained model (`rating_model.joblib`) are lost. Re-capture at least three franchises and select **Train / refresh model** again after a restart. A paid plan with a persistent disk, pointed at by `FRANCHISE_RATER_DATA_DIR`, removes this limitation.
+- **Auto-deploy:** pushing to `main` triggers an automatic redeploy.
 
 ## Building a Windows executable
 
